@@ -1,0 +1,78 @@
+import SwiftUI
+import SwiftData
+
+@main
+struct TimeJournalApp: App {
+    private let container: ModelContainer?
+    private let storageError: String?
+
+    init() {
+        do {
+            let arguments = ProcessInfo.processInfo.arguments
+            let configuration: ModelConfiguration
+            if arguments.contains("--timejournal-ui-test") {
+                configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+            } else if let index = arguments.firstIndex(of: "--timejournal-ui-test-persistent"),
+                      arguments.indices.contains(index + 1) {
+                configuration = ModelConfiguration("TimeJournalUITest-\(arguments[index + 1])")
+            } else {
+                configuration = ModelConfiguration("TimeJournal2")
+            }
+            let opened = try ModelContainer(for: TaskRecord.self, WorkSession.self, TaskReview.self,
+                                            configurations: configuration)
+            opened.mainContext.autosaveEnabled = false
+            container = opened
+            storageError = nil
+        } catch {
+            container = nil
+            storageError = error.localizedDescription
+        }
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            if let container {
+                MainTabs()
+                    .modelContainer(container)
+                    .preferredColorScheme(.light)
+            } else {
+                StorageFailureView(message: storageError ?? "无法打开本地数据库。")
+            }
+        }
+    }
+}
+
+private struct MainTabs: View {
+    var body: some View {
+        TabView {
+            TaskListView()
+                .tabItem { Label("任务", systemImage: "checkmark.square") }
+            ReviewDashboardView()
+                .tabItem { Label("复盘", systemImage: "chart.bar") }
+        }
+        .tint(JournalTheme.purple)
+        .toolbarBackground(Color(red: 0.96, green: 0.92, blue: 0.99), for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
+    }
+}
+
+private struct StorageFailureView: View {
+    let message: String
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "externaldrive.badge.exclamationmark")
+                .font(.largeTitle)
+            Text("无法打开本地记录")
+                .font(.title2.bold())
+            Text("数据未被清空。请检查设备存储空间，稍后重新打开应用。")
+                .multilineTextAlignment(.center)
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+        }
+        .padding(32)
+        .accessibilityElement(children: .combine)
+    }
+}

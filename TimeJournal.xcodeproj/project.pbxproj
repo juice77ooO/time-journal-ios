@@ -1,0 +1,359 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		02F1869FC9106D5081D8888C /* UITests/TimeJournalUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92BD1619D0C40CCBD358CA5A /* UITests/TimeJournalUITests.swift */; };
+		0D0EA209764821E24FF11E43 /* App/Views/JournalTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE8ED5759E7EEA80DBD8D2C3 /* App/Views/JournalTheme.swift */; };
+		375CF389EB50F4EFCD40B812 /* App/TimeJournalApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C25AF505240A873E049F4526 /* App/TimeJournalApp.swift */; };
+		4446688D224395A1CE5BED5F /* App/Views/ReviewEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949CEB36956531D276242A4C /* App/Views/ReviewEditorView.swift */; };
+		4F2E3D0EF94684CC39CFA5D9 /* Core/Sources/TimeJournalCore/Services/TimeMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9463F9240FE05A53929B32A0 /* Core/Sources/TimeJournalCore/Services/TimeMetrics.swift */; };
+		63CA7E78449C24D0A2BF52BC /* Core/Sources/TimeJournalCore/Services/TaskService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B26358CA9F9D66046FD01E8 /* Core/Sources/TimeJournalCore/Services/TaskService.swift */; };
+		69F0DFC91E25F498A5290701 /* App/Views/ReviewDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2C979EC567C1E8B8E6F46A /* App/Views/ReviewDashboardView.swift */; };
+		77428F1E681E69F1DF71653A /* Core/Sources/TimeJournalCore/Models/JournalModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9A47974306EC5A9065BCFE4 /* Core/Sources/TimeJournalCore/Models/JournalModels.swift */; };
+		9621814800E0FF35AD24AD21 /* App/ViewModels/TaskListViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 792ABF0C833CA23FFFFC5C89 /* App/ViewModels/TaskListViewModel.swift */; };
+		9F1E9555C4B65E338615ECF6 /* App/Views/TaskFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E91A65E49C56C755F16CE2E7 /* App/Views/TaskFormView.swift */; };
+		A71F8CA8A8E3FEE5EECDD33F /* App/Views/SessionEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05129D2811E1E3D90E0BF909 /* App/Views/SessionEditorView.swift */; };
+		B70D2F1FAED795B3B7353E70 /* App/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7A5CCB0147A1F44705D7DBD4 /* App/Assets.xcassets */; };
+		DD1D41AA9C8C92E7F8347107 /* App/Views/TaskListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B570458F9B863E999AC5AE24 /* App/Views/TaskListView.swift */; };
+		F3B5457C73F5B5768E77251C /* App/Views/TaskDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78D55A20DCCCA71561FD424B /* App/Views/TaskDetailView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		CB29FFB205E952B3C6502DCB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0E8A3AD980EC179856012B7E;
+			remoteInfo = TimeJournal;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		05129D2811E1E3D90E0BF909 /* App/Views/SessionEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/Views/SessionEditorView.swift; sourceTree = "<group>"; };
+		38A007151ABE87CC01A5B6E9 /* TimeJournal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TimeJournal.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		78D55A20DCCCA71561FD424B /* App/Views/TaskDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/Views/TaskDetailView.swift; sourceTree = "<group>"; };
+		792ABF0C833CA23FFFFC5C89 /* App/ViewModels/TaskListViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/ViewModels/TaskListViewModel.swift; sourceTree = "<group>"; };
+		7A5CCB0147A1F44705D7DBD4 /* App/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = App/Assets.xcassets; sourceTree = "<group>"; };
+		8B26358CA9F9D66046FD01E8 /* Core/Sources/TimeJournalCore/Services/TaskService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Sources/TimeJournalCore/Services/TaskService.swift; sourceTree = "<group>"; };
+		92BD1619D0C40CCBD358CA5A /* UITests/TimeJournalUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITests/TimeJournalUITests.swift; sourceTree = "<group>"; };
+		9463F9240FE05A53929B32A0 /* Core/Sources/TimeJournalCore/Services/TimeMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Sources/TimeJournalCore/Services/TimeMetrics.swift; sourceTree = "<group>"; };
+		949CEB36956531D276242A4C /* App/Views/ReviewEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/Views/ReviewEditorView.swift; sourceTree = "<group>"; };
+		9A2C979EC567C1E8B8E6F46A /* App/Views/ReviewDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/Views/ReviewDashboardView.swift; sourceTree = "<group>"; };
+		9B7BED31F6F48AD5D908B2BC /* TimeJournalUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TimeJournalUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AE8ED5759E7EEA80DBD8D2C3 /* App/Views/JournalTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/Views/JournalTheme.swift; sourceTree = "<group>"; };
+		B570458F9B863E999AC5AE24 /* App/Views/TaskListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/Views/TaskListView.swift; sourceTree = "<group>"; };
+		C25AF505240A873E049F4526 /* App/TimeJournalApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/TimeJournalApp.swift; sourceTree = "<group>"; };
+		C9A47974306EC5A9065BCFE4 /* Core/Sources/TimeJournalCore/Models/JournalModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/Sources/TimeJournalCore/Models/JournalModels.swift; sourceTree = "<group>"; };
+		E91A65E49C56C755F16CE2E7 /* App/Views/TaskFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/Views/TaskFormView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		69680EDE0CF9B24DB8DBFE04 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9AA40D2CEAD2FA22F2B3F833 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		615B463D1028E4E24B674CF7 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				38A007151ABE87CC01A5B6E9 /* TimeJournal.app */,
+				9B7BED31F6F48AD5D908B2BC /* TimeJournalUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		870B3294C0CBD48AF6BBCC1B = {
+			isa = PBXGroup;
+			children = (
+				C25AF505240A873E049F4526 /* App/TimeJournalApp.swift */,
+				792ABF0C833CA23FFFFC5C89 /* App/ViewModels/TaskListViewModel.swift */,
+				AE8ED5759E7EEA80DBD8D2C3 /* App/Views/JournalTheme.swift */,
+				9A2C979EC567C1E8B8E6F46A /* App/Views/ReviewDashboardView.swift */,
+				949CEB36956531D276242A4C /* App/Views/ReviewEditorView.swift */,
+				05129D2811E1E3D90E0BF909 /* App/Views/SessionEditorView.swift */,
+				78D55A20DCCCA71561FD424B /* App/Views/TaskDetailView.swift */,
+				E91A65E49C56C755F16CE2E7 /* App/Views/TaskFormView.swift */,
+				B570458F9B863E999AC5AE24 /* App/Views/TaskListView.swift */,
+				C9A47974306EC5A9065BCFE4 /* Core/Sources/TimeJournalCore/Models/JournalModels.swift */,
+				8B26358CA9F9D66046FD01E8 /* Core/Sources/TimeJournalCore/Services/TaskService.swift */,
+				9463F9240FE05A53929B32A0 /* Core/Sources/TimeJournalCore/Services/TimeMetrics.swift */,
+				92BD1619D0C40CCBD358CA5A /* UITests/TimeJournalUITests.swift */,
+				7A5CCB0147A1F44705D7DBD4 /* App/Assets.xcassets */,
+				615B463D1028E4E24B674CF7 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0E8A3AD980EC179856012B7E /* TimeJournal */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7DE97F2CECB2601227982F09 /* Build configuration list for PBXNativeTarget "TimeJournal" */;
+			buildPhases = (
+				F612CD2E22E187AC48B5913C /* Sources */,
+				69680EDE0CF9B24DB8DBFE04 /* Frameworks */,
+				86F6FE2DD6E869C1842A14B3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TimeJournal;
+			productName = TimeJournal;
+			productReference = 38A007151ABE87CC01A5B6E9 /* TimeJournal.app */;
+			productType = "com.apple.product-type.application";
+		};
+		794AAC98ACE6EB716B86C3A5 /* TimeJournalUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C675A1316DA2FB4A115C0EEF /* Build configuration list for PBXNativeTarget "TimeJournalUITests" */;
+			buildPhases = (
+				13FD1382464C2DBB7FE323D4 /* Sources */,
+				9AA40D2CEAD2FA22F2B3F833 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FE41E3343258A6882539145A /* PBXTargetDependency */,
+			);
+			name = TimeJournalUITests;
+			productName = TimeJournalUITests;
+			productReference = 9B7BED31F6F48AD5D908B2BC /* TimeJournalUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		98F54143AB4E86B28C3AFEE0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2630;
+				TargetAttributes = {
+					0E8A3AD980EC179856012B7E = {
+						CreatedOnToolsVersion = 26.3;
+						ProvisioningStyle = Automatic;
+					};
+					794AAC98ACE6EB716B86C3A5 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+				};
+			};
+			buildConfigurationList = 6650A2B5E24FA7522CE6B81C /* Build configuration list for PBXProject "TimeJournal" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				"zh-Hans",
+				en,
+				Base,
+			);
+			mainGroup = 870B3294C0CBD48AF6BBCC1B;
+			productRefGroup = 615B463D1028E4E24B674CF7 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0E8A3AD980EC179856012B7E /* TimeJournal */,
+				794AAC98ACE6EB716B86C3A5 /* TimeJournalUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		86F6FE2DD6E869C1842A14B3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B70D2F1FAED795B3B7353E70 /* App/Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		13FD1382464C2DBB7FE323D4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				02F1869FC9106D5081D8888C /* UITests/TimeJournalUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F612CD2E22E187AC48B5913C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				375CF389EB50F4EFCD40B812 /* App/TimeJournalApp.swift in Sources */,
+				9621814800E0FF35AD24AD21 /* App/ViewModels/TaskListViewModel.swift in Sources */,
+				0D0EA209764821E24FF11E43 /* App/Views/JournalTheme.swift in Sources */,
+				69F0DFC91E25F498A5290701 /* App/Views/ReviewDashboardView.swift in Sources */,
+				4446688D224395A1CE5BED5F /* App/Views/ReviewEditorView.swift in Sources */,
+				A71F8CA8A8E3FEE5EECDD33F /* App/Views/SessionEditorView.swift in Sources */,
+				F3B5457C73F5B5768E77251C /* App/Views/TaskDetailView.swift in Sources */,
+				9F1E9555C4B65E338615ECF6 /* App/Views/TaskFormView.swift in Sources */,
+				DD1D41AA9C8C92E7F8347107 /* App/Views/TaskListView.swift in Sources */,
+				77428F1E681E69F1DF71653A /* Core/Sources/TimeJournalCore/Models/JournalModels.swift in Sources */,
+				63CA7E78449C24D0A2BF52BC /* Core/Sources/TimeJournalCore/Services/TaskService.swift in Sources */,
+				4F2E3D0EF94684CC39CFA5D9 /* Core/Sources/TimeJournalCore/Services/TimeMetrics.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		FE41E3343258A6882539145A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0E8A3AD980EC179856012B7E /* TimeJournal */;
+			targetProxy = CB29FFB205E952B3C6502DCB /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		00F209874A1F7309F6DCEAA7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		1A6EFC2CD0AF63DD14BE0438 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2GUU4AYA8Q;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "工时手记";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.evanna.timejournal2;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		377AC530B58090DD7ECB4536 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.evanna.timejournal2.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = TimeJournal;
+			};
+			name = Release;
+		};
+		4D8F54E7CBAF670D9F6C230D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2GUU4AYA8Q;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "工时手记";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.evanna.timejournal2;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AFBD7D5A152657D2DA3E8F73 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.evanna.timejournal2.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = TimeJournal;
+			};
+			name = Debug;
+		};
+		ED8772ADEC3A6C25161BC957 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		6650A2B5E24FA7522CE6B81C /* Build configuration list for PBXProject "TimeJournal" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ED8772ADEC3A6C25161BC957 /* Debug */,
+				00F209874A1F7309F6DCEAA7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7DE97F2CECB2601227982F09 /* Build configuration list for PBXNativeTarget "TimeJournal" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D8F54E7CBAF670D9F6C230D /* Debug */,
+				1A6EFC2CD0AF63DD14BE0438 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C675A1316DA2FB4A115C0EEF /* Build configuration list for PBXNativeTarget "TimeJournalUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AFBD7D5A152657D2DA3E8F73 /* Debug */,
+				377AC530B58090DD7ECB4536 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+}
