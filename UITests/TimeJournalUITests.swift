@@ -32,6 +32,9 @@ final class TimeJournalUITests: XCTestCase {
         capture("mint-task-form", app: app)
         app.buttons["保存任务"].tap()
         XCTAssertTrue(app.buttons["开始"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["预计 30 分钟"].exists)
+        XCTAssertFalse(app.staticTexts["待开始与已暂停"].exists)
+        XCTAssertFalse(app.staticTexts["待开始 · 预计 30 分钟"].exists)
         capture("mint-task-list", app: app)
         try app.performAccessibilityAudit(for: .contrast)
         XCTAssertFalse(app.images["doc.text.fill"].exists)
@@ -91,6 +94,10 @@ final class TimeJournalUITests: XCTestCase {
         add(runningCapture)
         app.buttons["暂停"].tap()
         XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["已暂停 · 预计 1 分钟"].exists)
+        XCTAssertTrue((app.buttons["继续"].value as? String)?.contains("已投入预计工时的") == true)
+        capture("playback-paused-ring", app: app)
+        try app.performAccessibilityAudit(for: .contrast)
         app.buttons["继续"].tap()
         app.buttons["完成任务"].tap()
 
@@ -235,6 +242,12 @@ final class TimeJournalUITests: XCTestCase {
         app.buttons["开始"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["正在计时"].waitForExistence(timeout: 5))
         createTask("新任务")
+
+        app.buttons["暂停"].tap()
+        XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["开始"].exists)
+        capture("playback-new-and-paused", app: app)
+        app.buttons["继续"].tap()
 
         app.buttons["开始"].firstMatch.tap()
         XCTAssertTrue(app.buttons["暂停当前任务并开始新任务"].waitForExistence(timeout: 5))

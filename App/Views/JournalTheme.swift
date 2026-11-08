@@ -6,6 +6,8 @@ enum JournalTheme {
     static let accent = Color(red: 0.16, green: 0.38, blue: 0.32)
     static let surface = Color(red: 0.98, green: 0.99, blue: 0.99)
     static let softAccent = Color(red: 0.85, green: 0.93, blue: 0.89)
+    static let pausedAccent = Color(red: 0.58, green: 0.35, blue: 0.15)
+    static let pausedTrack = Color(red: 0.89, green: 0.83, blue: 0.75)
     static let background = LinearGradient(
         colors: [Color(red: 225.0 / 255, green: 252.0 / 255, blue: 241.0 / 255),
                  Color(red: 247.0 / 255, green: 249.0 / 255, blue: 252.0 / 255)],

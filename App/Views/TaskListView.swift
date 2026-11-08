@@ -102,9 +102,11 @@ struct TaskListView: View {
 
     private var taskRows: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(segment == 0 ? "待开始与已暂停" : "已结束")
-                .journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
-                .accessibilityAddTraits(.isHeader)
+            if segment == 1 {
+                Text("已结束")
+                    .journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
+                    .accessibilityAddTraits(.isHeader)
+            }
             ForEach(visibleTasks, id: \.id) { task in
                 JournalCard {
                     (dynamicTypeSize.isAccessibilitySize
@@ -115,7 +117,9 @@ struct TaskListView: View {
                                 Text(task.title).journalFont(.taskName).foregroundStyle(JournalTheme.ink)
                                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                                     .multilineTextAlignment(.leading)
-                                Text("\(task.status.label) · 预计 \(task.estimatedMinutes) 分钟")
+                                Text(task.status.isFinished
+                                     ? "\(task.status.label) · 预计 \(task.estimatedMinutes) 分钟"
+                                     : "预计 \(task.estimatedMinutes) 分钟")
                                     .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                                 if let plannedStartAt = task.plannedStartAt, task.status == .notStarted {
                                     Text("计划 \(plannedStartAt.formatted(date: .abbreviated, time: .shortened))")
@@ -126,13 +130,11 @@ struct TaskListView: View {
                         }
                         .buttonStyle(.plain)
                         if !task.status.isFinished && task.status != .running {
-                            Button(task.status == .paused ? "继续" : "开始") { start(task) }
-                                .journalFont(.sectionTitle)
-                                .foregroundStyle(.white)
-                                .buttonStyle(.borderedProminent)
-                                .buttonBorderShape(.roundedRectangle(radius: 14))
-                                .tint(JournalTheme.accent)
-                                .controlSize(.large)
+                            TaskPlaybackButton(
+                                isPaused: task.status == .paused,
+                                investedSeconds: TimeMetrics.forTask(task, sessions: sessions).actualWorkSeconds,
+                                estimatedMinutes: task.estimatedMinutes
+                            ) { start(task) }
                         }
                     }
                     .padding(16)
@@ -197,5 +199,46 @@ struct TaskListView: View {
 
     private func perform(_ operation: () throws -> Void) {
         do { try operation() } catch { errorMessage = error.localizedDescription }
+    }
+}
+
+/// The ring describes invested time relative to the estimate, not task completion.
+private struct TaskPlaybackButton: View {
+    let isPaused: Bool
+    let investedSeconds: TimeInterval
+    let estimatedMinutes: Int
+    let action: () -> Void
+    @ScaledMetric(relativeTo: .headline) private var diameter: CGFloat = 64
+
+    private var progress: Double {
+        guard estimatedMinutes > 0 else { return 0 }
+        return min(1, max(0, investedSeconds / (Double(estimatedMinutes) * 60)))
+    }
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                if isPaused {
+                    Circle().strokeBorder(JournalTheme.pausedTrack, lineWidth: 4)
+                    Circle()
+                        .trim(from: 0, to: progress)
+                        .stroke(JournalTheme.pausedAccent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .padding(2)
+                } else {
+                    Circle().fill(JournalTheme.softAccent)
+                }
+                Image(systemName: "play.fill")
+                    .font(.system(size: min(diameter, 88) * 0.32, weight: .semibold))
+                    .foregroundStyle(isPaused ? JournalTheme.pausedAccent : JournalTheme.accent)
+                    .offset(x: 2)
+            }
+            .frame(width: min(diameter, 88), height: min(diameter, 88))
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isPaused ? "继续" : "开始")
+        .accessibilityValue(isPaused ? "已投入预计工时的 \(Int((progress * 100).rounded(.down)))%" : "")
+        .accessibilityHint(isPaused ? "继续此任务计时。圆环仅表示有效工时相对预计工时的比例，不代表任务完成度。" : "开始此任务计时")
     }
 }
