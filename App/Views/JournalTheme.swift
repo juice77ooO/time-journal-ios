@@ -1,51 +1,137 @@
 import SwiftUI
 
 enum JournalTheme {
-    static let ink = Color(red: 0.20, green: 0.12, blue: 0.30)
-    static let muted = Color(red: 0.27, green: 0.20, blue: 0.33)
-    static let purple = Color(red: 0.43, green: 0.30, blue: 0.89)
-    static let pink = Color(red: 0.98, green: 0.78, blue: 0.87)
-
+    static let ink = Color(red: 0.14, green: 0.23, blue: 0.21)
+    static let muted = Color(red: 0.34, green: 0.41, blue: 0.40)
+    static let accent = Color(red: 0.16, green: 0.38, blue: 0.32)
+    static let surface = Color(red: 0.98, green: 0.99, blue: 0.99)
+    static let softAccent = Color(red: 0.85, green: 0.93, blue: 0.89)
     static let background = LinearGradient(
-        colors: [Color(red: 1.0, green: 0.91, blue: 0.95),
-                 Color(red: 0.94, green: 0.88, blue: 1.0),
-                 Color(red: 0.96, green: 0.94, blue: 1.0)],
-        startPoint: .topLeading, endPoint: .bottomTrailing
+        colors: [Color(red: 225.0 / 255, green: 252.0 / 255, blue: 241.0 / 255),
+                 Color(red: 247.0 / 255, green: 249.0 / 255, blue: 252.0 / 255)],
+        startPoint: .top, endPoint: .bottom
     )
 }
 
-struct GlassCard<Content: View>: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    let content: Content
+/// Values at the default Dynamic Type size; all roles scale with user settings.
+enum JournalTextStyle {
+    case pageTitle, sectionTitle, taskName, auxiliary
 
+    var size: CGFloat {
+        switch self {
+        case .pageTitle: 20
+        case .sectionTitle, .taskName: 17
+        case .auxiliary: 15
+        }
+    }
+
+    var weight: Font.Weight {
+        switch self {
+        case .pageTitle: .bold
+        case .sectionTitle, .taskName: .semibold
+        case .auxiliary: .regular
+        }
+    }
+
+    var relativeTo: Font.TextStyle {
+        switch self {
+        case .pageTitle: .title3
+        case .sectionTitle, .taskName: .headline
+        case .auxiliary: .subheadline
+        }
+    }
+}
+
+private struct JournalFont: ViewModifier {
+    let style: JournalTextStyle
+    @ScaledMetric private var size: CGFloat
+
+    init(style: JournalTextStyle) {
+        self.style = style
+        _size = ScaledMetric(wrappedValue: style.size, relativeTo: style.relativeTo)
+    }
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: size, weight: style.weight))
+    }
+}
+
+private struct JournalNavigationTitle: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let title: String
+
+    private var heading: some View {
+        Text(title)
+            .journalFont(.pageTitle)
+            .foregroundStyle(JournalTheme.ink)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    func body(content: Content) -> some View {
+        Group {
+                // The native navigation bar cannot grow to fit accessibility titles.
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(spacing: 0) {
+                        heading
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 12)
+                        content.clipped()
+                    }
+                    .background(JournalTheme.background.ignoresSafeArea())
+                } else {
+                    content
+                }
+        }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    if dynamicTypeSize.isAccessibilitySize {
+                        Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+                    } else {
+                        heading
+                    }
+                }
+            }
+    }
+}
+
+extension View {
+    func journalFont(_ style: JournalTextStyle) -> some View {
+        modifier(JournalFont(style: style))
+    }
+
+    func journalNavigationTitle(_ title: String) -> some View {
+        modifier(JournalNavigationTitle(title: title))
+    }
+
+    func journalPage() -> some View {
+        journalFont(.auxiliary)
+            .tint(JournalTheme.accent)
+            .background(JournalTheme.background.ignoresSafeArea())
+    }
+}
+
+struct JournalCard<Content: View>: View {
+    let content: Content
     init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     var body: some View {
-        content
-            .background {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(dynamicTypeSize.isAccessibilitySize ? Color.white :
-                          reduceTransparency ? Color(red: 0.98, green: 0.95, blue: 1) :
-                          Color.white.opacity(0.46))
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 28, style: .continuous)
-                            .stroke(.white.opacity(0.8), lineWidth: 1)
-                    }
-                    .shadow(color: JournalTheme.purple.opacity(0.10), radius: 20, y: 10)
-            }
+        content.background(JournalTheme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 
 struct PrimaryCapsule: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .journalFont(.sectionTitle)
             .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(LinearGradient(colors: [Color(red: 0.50, green: 0.34, blue: 0.80), JournalTheme.purple],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing), in: Capsule())
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(JournalTheme.accent, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
@@ -53,11 +139,13 @@ struct PrimaryCapsule: ButtonStyle {
 struct SecondaryCapsule: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
-            .foregroundStyle(JournalTheme.ink)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(.white.opacity(configuration.isPressed ? 0.35 : 0.6), in: Capsule())
-            .overlay(Capsule().stroke(.white.opacity(0.9), lineWidth: 1))
+            .journalFont(.sectionTitle)
+            .foregroundStyle(JournalTheme.accent)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(JournalTheme.softAccent, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
 

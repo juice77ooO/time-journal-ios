@@ -29,32 +29,36 @@ struct SessionEditorView: View {
                             catch { errorMessage = error.localizedDescription }
                         }
                     }
+                    .listRowBackground(JournalTheme.surface)
                 } else {
-                    Section("原始工作时段") {
+                    Section {
                         DatePicker("开始", selection: $start, displayedComponents: [.date, .hourAndMinute])
                         DatePicker("结束", selection: $end, displayedComponents: [.date, .hourAndMinute])
                         if session?.endedAt == nil {
                             Text("计时中的时段已暂停后才能修改。")
-                                .font(.footnote).foregroundStyle(.secondary)
+                                .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                         }
+                    } header: {
+                        Text("原始工作时段").journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
                     }
+                    .listRowBackground(JournalTheme.surface)
                     Section {
                         Button(session == nil ? "添加时段" : "保存修正") { save() }
                             .frame(maxWidth: .infinity)
-                            .fontWeight(.semibold)
+                            .journalFont(.sectionTitle)
                         if session != nil {
                             Button("删除这段误记", role: .destructive) { confirmDelete = true }
                                 .frame(maxWidth: .infinity)
                         }
                     } footer: {
-                        Text("时段不能倒序、未来或与任何任务的工作记录重叠。跨日显示仍对应同一条原始记录。")
+                        Text("时段不能倒序、未来或与任何任务的工作记录重叠。跨日显示仍对应同一条原始记录。").journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                     }
+                    .listRowBackground(JournalTheme.surface)
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(JournalTheme.background.ignoresSafeArea())
-            .navigationTitle(session == nil ? "补记工作时段" : "修正工作时段")
-            .navigationBarTitleDisplayMode(.inline)
+            .journalPage()
+            .journalNavigationTitle(session == nil ? "补记工作时段" : "修正工作时段")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("关闭") { dismiss() } } }
             .confirmationDialog("删除这段工作记录？", isPresented: $confirmDelete) {
                 Button("删除时段", role: .destructive) {
@@ -98,15 +102,15 @@ struct FinishEditorView: View {
                 Section {
                     DatePicker("完成于", selection: $finish, displayedComponents: [.date, .hourAndMinute])
                 } header: {
-                    Text("实际完成时间")
+                    Text("实际完成时间").journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
                 } footer: {
-                    Text("完成时间不能早于最后一段工作结束，也不能晚于现在。更改后，日完成列表和周统计会重新归属。")
+                    Text("完成时间不能早于最后一段工作结束，也不能晚于现在。更改后，日完成列表和周统计会重新归属。").journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                 }
+                .listRowBackground(JournalTheme.surface)
             }
             .scrollContentBackground(.hidden)
-            .background(JournalTheme.background.ignoresSafeArea())
-            .navigationTitle("修正完成时间")
-            .navigationBarTitleDisplayMode(.inline)
+            .journalPage()
+            .journalNavigationTitle("修正完成时间")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

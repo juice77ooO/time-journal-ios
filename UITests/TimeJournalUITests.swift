@@ -1,6 +1,66 @@
 import XCTest
 
 final class TimeJournalUITests: XCTestCase {
+    @MainActor private func capture(_ name: String, app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor func testTaskSegmentsAndEditorNavigationWithoutSearch() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append("--timejournal-ui-test")
+        app.launch()
+        XCTAssertTrue(app.buttons["新建任务"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["搜索所有任务"].exists)
+        XCTAssertFalse(app.buttons["关闭搜索"].exists)
+        XCTAssertFalse(app.textFields["搜索所有任务名称"].exists)
+        capture("mint-empty-tasks", app: app)
+        app.segmentedControls.buttons["已结束"].tap()
+        XCTAssertTrue(app.staticTexts["还没有已结束的任务"].exists)
+        app.segmentedControls.buttons["未结束"].tap()
+        app.buttons["新建任务"].firstMatch.tap()
+        let name = "整理项目方案与下一阶段开发计划"
+        let title = app.textFields["任务名称"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        title.typeText(name)
+        app.textFields["预计有效工时，分钟"].tap()
+        app.textFields["预计有效工时，分钟"].typeText("30")
+        app.buttons["收起键盘"].tap()
+        capture("mint-task-form", app: app)
+        app.buttons["保存任务"].tap()
+        XCTAssertTrue(app.buttons["开始"].waitForExistence(timeout: 5))
+        capture("mint-task-list", app: app)
+        try app.performAccessibilityAudit(for: .contrast)
+        XCTAssertFalse(app.images["doc.text.fill"].exists)
+        app.staticTexts[name].tap()
+        XCTAssertTrue(app.navigationBars["任务详情"].waitForExistence(timeout: 5))
+        capture("mint-task-detail", app: app)
+        app.buttons["编辑"].tap()
+        XCTAssertTrue(app.navigationBars["编辑任务"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["任务名称"].value as? String, name)
+        app.buttons["取消"].tap()
+        app.buttons["关闭"].tap()
+        app.buttons["开始"].tap()
+        app.buttons["完成任务"].tap()
+        XCTAssertTrue(app.buttons["跳过"].waitForExistence(timeout: 5))
+        app.buttons["跳过"].tap()
+        XCTAssertFalse(app.staticTexts[name].exists)
+        app.segmentedControls.buttons["已结束"].tap()
+        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["开始"].exists)
+        app.staticTexts[name].tap()
+        let correction = app.buttons["修正实际完成时间"]
+        if !correction.isHittable { app.swipeUp() }
+        correction.tap()
+        XCTAssertTrue(app.navigationBars["修正完成时间"].waitForExistence(timeout: 5))
+        capture("mint-finish-editor", app: app)
+        app.buttons["取消"].tap()
+        app.buttons["关闭"].tap()
+    }
+
     @MainActor func testCreateRunCompleteAndReview() throws {
         let app = XCUIApplication()
         app.launchArguments.append("--timejournal-ui-test")
@@ -49,8 +109,10 @@ final class TimeJournalUITests: XCTestCase {
         reviewTab.tap()
         XCTAssertTrue(app.staticTexts["实际时间线"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["当天完成的任务"].exists)
+        capture("mint-daily-review", app: app)
         app.segmentedControls.buttons["周"].tap()
         XCTAssertTrue(app.staticTexts["本周已完成 1 项任务"].waitForExistence(timeout: 5))
+        capture("mint-weekly-review", app: app)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "有标签的复盘样本 1／1")).firstMatch.exists)
     }
 
@@ -67,6 +129,7 @@ final class TimeJournalUITests: XCTestCase {
         let estimate = app.textFields["预计有效工时，分钟"]
         estimate.tap()
         estimate.typeText("1")
+        app.buttons["收起键盘"].tap()
         app.buttons["保存任务"].tap()
         app.buttons["开始"].tap()
         app.buttons["完成任务"].tap()
@@ -80,6 +143,7 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertTrue(originalSession.waitForExistence(timeout: 5))
         originalSession.tap()
         XCTAssertTrue(app.navigationBars["修正工作时段"].waitForExistence(timeout: 5))
+        capture("mint-session-editor", app: app)
         app.buttons["关闭"].tap()
 
         let fillReason = app.buttons["补充原因"]
@@ -104,6 +168,7 @@ final class TimeJournalUITests: XCTestCase {
         let estimate = app.textFields["预计有效工时，分钟"]
         estimate.tap()
         estimate.typeText("1")
+        app.buttons["收起键盘"].tap()
         app.buttons["保存任务"].tap()
         app.buttons["开始"].tap()
         app.buttons["完成任务"].tap()
@@ -113,8 +178,7 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         note.tap()
         note.typeText("只写备注也应保存")
-        let close = app.buttons["收起"].exists ? app.buttons["收起"] : app.buttons["完成"]
-        close.tap()
+        app.buttons["closeReview"].tap()
         app.tabBars.buttons["复盘"].tap()
         app.buttons["查看复盘"].tap()
         XCTAssertTrue(app.textViews["复盘备注"].waitForExistence(timeout: 5))
@@ -192,12 +256,9 @@ final class TimeJournalUITests: XCTestCase {
         try app.performAccessibilityAudit()
         app.tabBars.buttons["复盘"].tap()
         XCTAssertTrue(app.staticTexts["实际时间线"].waitForExistence(timeout: 5))
-        try app.performAccessibilityAudit { issue in
-            // iOS 26 reports these two labels as low contrast although they
-            // render in dark ink on the opaque white accessibility card.
-            guard issue.auditType == .contrast else { return false }
-            let label = issue.element?.label ?? ""
-            return label == "当天无完成任务" || label == "未完成任务仍见于时间线。"
-        }
+        // Inspect the lower empty state fully in the viewport, above the tab bar.
+        app.swipeUp()
+        capture("mint-empty-review-accessibility", app: app)
+        try app.performAccessibilityAudit()
     }
 }

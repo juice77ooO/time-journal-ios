@@ -34,9 +34,8 @@ struct ReviewDashboardView: View {
                     Color.clear.frame(height: 96)
                 }
             }
-            .background(JournalTheme.background.ignoresSafeArea())
-            .navigationTitle("复盘")
-            .navigationBarTitleDisplayMode(.inline)
+            .journalPage()
+            .journalNavigationTitle("复盘")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -67,19 +66,18 @@ struct ReviewDashboardView: View {
         let summary = ReviewStatistics.day(containing: selectedDay, tasks: tasks, sessions: sessions, now: now)
         return VStack(alignment: .leading, spacing: 20) {
             dateControls(selection: $selectedDay, unit: .day, range: summary.start...summary.end.addingTimeInterval(-1), label: "选择日期")
-            GlassCard {
+            JournalCard {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("当天实际投入").font(.subheadline).foregroundStyle(JournalTheme.muted)
+                    Text("当天实际投入").journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                     Text(JournalFormat.minutes(summary.investedSeconds))
-                        .font(.largeTitle.bold().monospacedDigit()).foregroundStyle(JournalTheme.ink)
+                        .journalFont(.pageTitle).monospacedDigit().foregroundStyle(JournalTheme.ink)
                     Text("按当天工作时段计算，非整项任务工时。")
-                        .font(.footnote).foregroundStyle(JournalTheme.muted)
+                        .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(22)
             }
             VStack(alignment: .leading, spacing: 12) {
-                Text("实际时间线").font(.title3.bold()).foregroundStyle(JournalTheme.ink)
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(.white, in: Capsule())
+                Text("实际时间线").journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
+                    .accessibilityAddTraits(.isHeader)
                 if summary.slices.isEmpty {
                     emptyCard("当天无工作时段", detail: "当天尚未计时或补记。")
                 } else {
@@ -88,24 +86,24 @@ struct ReviewDashboardView: View {
                             let previous = summary.slices[index - 1]
                             if slice.start > previous.end {
                                 Text("\(previous.end.formatted(date: .omitted, time: .shortened))—\(slice.start.formatted(date: .omitted, time: .shortened)) 无工作记录")
-                                    .font(.caption).foregroundStyle(JournalTheme.muted)
+                                    .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                                     .padding(.leading, 18)
                             }
                         }
                         Button { editingSlice = slice } label: {
-                            GlassCard {
+                            JournalCard {
                                 HStack(alignment: .top, spacing: 12) {
-                                    RoundedRectangle(cornerRadius: 2).fill(JournalTheme.purple)
+                                    RoundedRectangle(cornerRadius: 2).fill(JournalTheme.accent)
                                         .frame(width: 4)
                                     VStack(alignment: .leading, spacing: 5) {
                                         Text("\(slice.start.formatted(date: .omitted, time: .shortened))—\(slice.end.formatted(date: .omitted, time: .shortened))")
-                                            .font(.subheadline.weight(.semibold)).monospacedDigit()
-                                        Text(slice.taskTitle).font(.headline)
+                                            .journalFont(.auxiliary).monospacedDigit()
+                                        Text(slice.taskTitle).journalFont(.taskName)
                                         Text("\(slice.isRunning ? "计时中 · " : "")\(slice.taskStatus.label) · 本段 \(JournalFormat.minutes(slice.seconds))")
-                                            .font(.footnote).foregroundStyle(JournalTheme.muted)
+                                            .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                                     }
                                     Spacer(minLength: 0)
-                                    Image(systemName: "chevron.right").font(.caption)
+                                    Image(systemName: "chevron.right").journalFont(.auxiliary)
                                 }.frame(maxWidth: .infinity, alignment: .leading).padding(16)
                             }
                         }
@@ -116,12 +114,11 @@ struct ReviewDashboardView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 12) {
-                Text("当天完成的任务").font(.title3.bold()).foregroundStyle(JournalTheme.ink)
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(.white, in: Capsule())
+                Text("当天完成的任务").journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
+                    .accessibilityAddTraits(.isHeader)
                 if !summary.completedTasks.isEmpty {
                     Text("以下偏差按整项任务计算，与上方当天投入不同。")
-                        .font(.footnote).foregroundStyle(JournalTheme.muted)
+                        .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                 }
                 if summary.completedTasks.isEmpty {
                     emptyCard("当天无完成任务", detail: "未完成任务仍见于时间线。")
@@ -138,12 +135,12 @@ struct ReviewDashboardView: View {
         let summary = ReviewStatistics.week(containing: selectedWeek, tasks: tasks, sessions: sessions, reviews: reviews, now: now)
         return VStack(alignment: .leading, spacing: 20) {
             dateControls(selection: $selectedWeek, unit: .weekOfYear, range: summary.start...summary.end.addingTimeInterval(-1), label: "选择所在周")
-            GlassCard {
+            JournalCard {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("本周已完成 \(summary.count) 项任务")
-                        .font(.title3.bold()).foregroundStyle(JournalTheme.ink)
+                        .journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
                     Text("\(summary.start.formatted(date: .abbreviated, time: .omitted))—\(summary.end.addingTimeInterval(-1).formatted(date: .abbreviated, time: .omitted))")
-                        .font(.subheadline).foregroundStyle(JournalTheme.muted)
+                        .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                     if summary.count == 0 {
                         Text("暂无完成任务，偏差率暂无数据。")
                             .foregroundStyle(JournalTheme.muted)
@@ -156,11 +153,11 @@ struct ReviewDashboardView: View {
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(20)
             }
             if summary.count > 0 {
-                GlassCard {
+                JournalCard {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("用户记录的原因").font(.headline)
+                        Text("用户记录的原因").journalFont(.sectionTitle)
                         Text("有标签的复盘样本 \(summary.reviewSampleCount)／\(summary.count) 项；一项可选多个原因。")
-                            .font(.footnote).foregroundStyle(JournalTheme.muted)
+                            .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                         if summary.reasonFrequencies.isEmpty {
                             Text("本周还没有原因标签。")
                                 .foregroundStyle(JournalTheme.muted)
@@ -172,18 +169,18 @@ struct ReviewDashboardView: View {
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(20)
                 }
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("完成任务来源").font(.title3.bold()).foregroundStyle(JournalTheme.ink)
+                    Text("完成任务来源").journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
                     ForEach(summary.completedTasks, id: \.id) { task in
                         Button { detailTask = task } label: {
-                            GlassCard {
+                            JournalCard {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 5) {
-                                        Text(task.title).font(.headline)
+                                        Text(task.title).journalFont(.taskName)
                                         Text("预计 \(task.estimatedMinutes) 分钟 · 实际 \(JournalFormat.minutes(TimeMetrics.forTask(task, sessions: sessions).actualWorkSeconds))")
-                                            .font(.footnote).foregroundStyle(JournalTheme.muted)
+                                            .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                                     }
                                     Spacer()
-                                    Image(systemName: "chevron.right").font(.caption)
+                                    Image(systemName: "chevron.right").journalFont(.auxiliary)
                                 }.padding(16)
                             }
                         }.buttonStyle(.plain)
@@ -197,20 +194,20 @@ struct ReviewDashboardView: View {
         let metrics = TimeMetrics.forTask(task, sessions: sessions)
         let review = reviews.first { $0.taskID == task.id }
         let needsReason = (metrics.effortDeviationSeconds ?? 0) != 0 && review?.isRecorded != true
-        return GlassCard {
+        return JournalCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text(task.title).font(.headline).foregroundStyle(JournalTheme.ink)
+                Text(task.title).journalFont(.taskName).foregroundStyle(JournalTheme.ink)
                 Text("预计 \(task.estimatedMinutes) 分钟 · 实际 \(JournalFormat.minutes(metrics.actualWorkSeconds)) · 偏差 \(JournalFormat.signed(metrics.effortDeviationSeconds))")
-                    .font(.subheadline).foregroundStyle(JournalTheme.muted)
+                    .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                 Text(needsReason ? "未记录原因" : review?.isRecorded == true ? "已记录复盘" : "工时一致，可选备注")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(needsReason ? JournalTheme.purple : JournalTheme.muted)
+                    .journalFont(.auxiliary)
+                    .foregroundStyle(needsReason ? JournalTheme.accent : JournalTheme.muted)
                 HStack {
                     Button(needsReason ? "补充原因" : "查看复盘") { reviewTask = task }
-                        .fontWeight(.semibold)
+                        .journalFont(.sectionTitle)
                     Spacer()
                     Button("任务详情") { detailTask = task }
-                        .font(.subheadline)
+                        .journalFont(.auxiliary)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(18)
         }
@@ -239,20 +236,20 @@ struct ReviewDashboardView: View {
                     Image(systemName: "chevron.right").frame(width: 44, height: 44)
                 }.accessibilityLabel("下一\(unit == .day ? "天" : "周")")
         }
-        .background(.white.opacity(0.45), in: Capsule())
+        .background(JournalTheme.surface, in: RoundedRectangle(cornerRadius: 16))
         .foregroundStyle(JournalTheme.ink)
         .accessibilityValue("\(range.lowerBound.formatted(date: .abbreviated, time: .omitted)) 至 \(range.upperBound.formatted(date: .abbreviated, time: .omitted))")
     }
 
     private func emptyCard(_ title: String, detail: String) -> some View {
-        GlassCard {
+        JournalCard {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "info.circle")
-                    .foregroundStyle(JournalTheme.purple)
+                    .foregroundStyle(JournalTheme.accent)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.subheadline.weight(.semibold))
-                    Text(detail).font(.footnote).foregroundStyle(JournalTheme.ink)
+                    Text(title).journalFont(.auxiliary)
+                    Text(detail).journalFont(.auxiliary).foregroundStyle(JournalTheme.ink)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -265,6 +262,6 @@ struct ReviewDashboardView: View {
             Text(title).foregroundStyle(JournalTheme.muted)
             Spacer(minLength: 8)
             Text(value).foregroundStyle(JournalTheme.ink).multilineTextAlignment(.trailing)
-        }.font(.subheadline)
+        }.journalFont(.auxiliary)
     }
 }

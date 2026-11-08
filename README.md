@@ -1,5 +1,9 @@
 # 工时手记 2.0
 
+私有源码仓库：[time-journal-ios](https://github.com/juice77ooO/time-journal-ios)。2026-11-07 视觉更新覆盖任务、日/周复盘、详情和编辑弹窗：薄荷绿 `#E1FCF1` 到浅蓝灰 `#F7F9FC` 的纵向渐变、无阴影与描边的浅色容器，以及支持动态字体的 20/17/15 pt 字阶。任务按「未结束／已结束」浏览，名称搜索及任务行左侧装饰图标已移除。
+
+实施范围见 [视觉更新计划](docs/plans/2026-11-07-mint-ui-refresh.md)，验证结果见 [视觉更新验收记录](docs/verification/2026-11-07-mint-ui-refresh.md)。原生系统警告框、日期选择控件和标签栏保留系统排版。
+
 独立的 iOS 17+ 个人任务工时追踪 App。SwiftUI + SwiftData，纯本地离线，无账号、网络或第三方 SDK。工程不读取其他版本的数据。
 
 ## 打开与使用

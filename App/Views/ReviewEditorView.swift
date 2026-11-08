@@ -3,6 +3,7 @@ import SwiftData
 
 @MainActor
 struct ReviewEditorView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -37,33 +38,35 @@ struct ReviewEditorView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    GlassCard {
+                    JournalCard {
                         VStack(alignment: .leading, spacing: 10) {
                             Label("任务已完成", systemImage: "checkmark.circle.fill")
-                                .font(.headline).foregroundStyle(JournalTheme.purple)
-                            Text(task.title).font(.title2.bold()).foregroundStyle(JournalTheme.ink)
-                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                .journalFont(.sectionTitle).foregroundStyle(JournalTheme.accent)
+                            Text(task.title).journalFont(.taskName).foregroundStyle(JournalTheme.ink)
+                            (dynamicTypeSize.isAccessibilitySize
+                                      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                                      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))) {
                                 metricColumn("预计", value: "\(task.estimatedMinutes) 分钟")
                                 metricColumn("实际", value: JournalFormat.minutes(metrics.actualWorkSeconds))
                                 metricColumn("工时偏差", value: JournalFormat.signed(metrics.effortDeviationSeconds))
                             }
                             if task.plannedFinishAt != nil {
                                 Text("完成时间偏差 \(JournalFormat.signed(metrics.finishDeviationSeconds))")
-                                    .font(.subheadline).foregroundStyle(JournalTheme.muted)
+                                    .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                             }
                         }.padding(20)
                     }
 
-                    GlassCard {
+                    JournalCard {
                         VStack(alignment: .leading, spacing: 14) {
                             Text(metrics.effortDeviationSeconds == 0 ? "可选的文字说明" : "这项工时偏差的原因")
-                                .font(.headline).foregroundStyle(JournalTheme.ink)
+                                .journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
                             if choices.isEmpty {
                                 Text("实际工时与预计一致，可跳过或添加备注。")
-                                    .font(.subheadline).foregroundStyle(JournalTheme.muted)
+                                    .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                             } else {
                                 Text("可多选。点选后自动保存，所有原因均由你自己记录。")
-                                    .font(.subheadline).foregroundStyle(JournalTheme.muted)
+                                    .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 135), spacing: 9)], spacing: 9) {
                                     ForEach(choices, id: \.code) { reason in
                                         Button {
@@ -79,11 +82,11 @@ struct ReviewEditorView: View {
                                                 Text(reason.title)
                                                     .fixedSize(horizontal: false, vertical: true)
                                             }
-                                            .font(.subheadline.weight(.medium))
+                                            .journalFont(.auxiliary)
                                             .foregroundStyle(selectedCodes.contains(reason.code) ? .white : JournalTheme.ink)
                                             .frame(maxWidth: .infinity, minHeight: 48)
                                             .padding(.horizontal, 8)
-                                            .background(selectedCodes.contains(reason.code) ? JournalTheme.purple : .white.opacity(0.58), in: RoundedRectangle(cornerRadius: 16))
+                                            .background(selectedCodes.contains(reason.code) ? JournalTheme.accent : JournalTheme.softAccent, in: RoundedRectangle(cornerRadius: 16))
                                         }
                                         .buttonStyle(.plain)
                                         .accessibilityAddTraits(selectedCodes.contains(reason.code) ? .isSelected : [])
@@ -95,34 +98,36 @@ struct ReviewEditorView: View {
                                 Spacer()
                                 if saveStatus == .failed {
                                     Button("重试") { flush() }
-                                        .fontWeight(.semibold)
+                                        .journalFont(.sectionTitle)
                                 }
                             }
                         }.padding(20)
                     }
 
-                    GlassCard {
+                    JournalCard {
                         DisclosureGroup("备注（可选）", isExpanded: $noteExpanded) {
                             TextEditor(text: $note)
+                                .journalFont(.auxiliary)
                                 .focused($noteFocused)
                                 .frame(minHeight: 110)
                                 .scrollContentBackground(.hidden)
-                                .background(.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 14))
+                                .background(JournalTheme.surface, in: RoundedRectangle(cornerRadius: 14))
                                 .accessibilityLabel("复盘备注")
                                 .onChange(of: note) { _, _ in if loaded { scheduleSave(after: .milliseconds(550)) } }
                         }
-                        .tint(JournalTheme.purple)
+                        .journalFont(.sectionTitle)
+                        .tint(JournalTheme.accent)
                         .padding(20)
                     }
                 }
                 .padding(20)
             }
-            .background(JournalTheme.background.ignoresSafeArea())
-            .navigationTitle("完成与原因")
-            .navigationBarTitleDisplayMode(.inline)
+            .journalPage()
+            .journalNavigationTitle("完成与原因")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(isDirty ? "收起" : selectedCodes.isEmpty && note.isEmpty ? "跳过" : "完成") { requestClose() }
+                        .accessibilityIdentifier("closeReview")
                 }
             }
             .interactiveDismissDisabled(isDirty)
@@ -144,8 +149,8 @@ struct ReviewEditorView: View {
 
     private func metricColumn(_ title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(JournalTheme.muted)
-            Text(value).font(.subheadline.bold()).foregroundStyle(JournalTheme.ink)
+            Text(title).journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
+            Text(value).journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -159,7 +164,7 @@ struct ReviewEditorView: View {
             case .failed: Label("未保存，请重试", systemImage: "exclamationmark.circle")
             }
         }
-        .font(.footnote)
+        .journalFont(.auxiliary)
         .foregroundStyle(saveStatus == .failed ? .red : JournalTheme.muted)
     }
 

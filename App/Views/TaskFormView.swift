@@ -29,8 +29,9 @@ struct TaskFormView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("任务") {
+                Section {
                     TextField("例如：整理项目方案", text: $title)
+                        .journalFont(.taskName)
                         .textInputAutocapitalization(.never)
                         .focused($focusedField, equals: .title)
                         .accessibilityLabel("任务名称")
@@ -43,9 +44,12 @@ struct TaskFormView: View {
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 100)
                             .accessibilityLabel("预计有效工时，分钟")
-                        Text("分钟").foregroundStyle(.secondary)
+                        Text("分钟").foregroundStyle(JournalTheme.muted)
                     }
+                } header: {
+                    Text("任务").journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
                 }
+                .listRowBackground(JournalTheme.surface)
                 Section {
                     Toggle("设置计划开始", isOn: $hasPlannedStart)
                     if hasPlannedStart {
@@ -56,10 +60,11 @@ struct TaskFormView: View {
                         DatePicker("计划完成", selection: $plannedFinish, displayedComponents: [.date, .hourAndMinute])
                     }
                 } header: {
-                    Text("可选计划")
+                    Text("可选计划").journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
                 } footer: {
-                    Text(task?.planLocked == true ? "首次开始后计划已锁定；仍可修改任务名称。" : "计划时间与预计有效工时相互独立，可留空。")
+                    Text(task?.planLocked == true ? "首次开始后计划已锁定；仍可修改任务名称。" : "计划时间与预计有效工时相互独立，可留空。").journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                 }
+                .listRowBackground(JournalTheme.surface)
                 .disabled(task?.planLocked == true)
                 Section {
                     Button(task == nil ? "保存任务" : "保存修改") { save() }
@@ -69,9 +74,8 @@ struct TaskFormView: View {
             }
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            .background(JournalTheme.background.ignoresSafeArea())
-            .navigationTitle(task == nil ? "新建任务" : "编辑任务")
-            .navigationBarTitleDisplayMode(.inline)
+            .journalPage()
+            .journalNavigationTitle(task == nil ? "新建任务" : "编辑任务")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
                 ToolbarItemGroup(placement: .keyboard) {

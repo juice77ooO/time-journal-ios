@@ -26,12 +26,12 @@ struct TaskDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    GlassCard {
+                    JournalCard {
                         VStack(alignment: .leading, spacing: 14) {
                             Text(task.status.label)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(JournalTheme.purple)
-                            Text(task.title).font(.title2.bold()).foregroundStyle(JournalTheme.ink)
+                                .journalFont(.auxiliary)
+                                .foregroundStyle(JournalTheme.accent)
+                            Text(task.title).journalFont(.taskName).foregroundStyle(JournalTheme.ink)
                             DetailValueRow(title: "预计有效工时", value: "\(task.estimatedMinutes) 分钟")
                             DetailValueRow(title: task.status == .completed ? "实际有效工时" : "已投入", value: JournalFormat.minutes(metrics.actualWorkSeconds))
                             if task.status == .completed {
@@ -42,14 +42,14 @@ struct TaskDetailView: View {
                             }
                             if metrics.hasClockAnomaly {
                                 Label("检测到设备时间异常，请检查时段记录。", systemImage: "exclamationmark.triangle")
-                                    .foregroundStyle(.red).font(.footnote)
+                                    .foregroundStyle(.red).journalFont(.auxiliary)
                             }
                         }.padding(20)
                     }
                     actions
-                    GlassCard {
+                    JournalCard {
                         VStack(alignment: .leading, spacing: 12) {
-                            Text("计划与实际").font(.headline)
+                            Text("计划与实际").journalFont(.sectionTitle)
                             DetailValueRow(title: "计划开始", value: JournalFormat.dateTime(task.plannedStartAt))
                             DetailValueRow(title: "实际开始", value: task.actualStartAt.map { JournalFormat.dateTime($0) } ?? "尚未开始")
                             if task.actualStartAt != nil { DetailValueRow(title: "开始偏差", value: JournalFormat.signed(metrics.startDeviationSeconds)) }
@@ -59,20 +59,20 @@ struct TaskDetailView: View {
                                 DetailValueRow(title: "完成时间偏差", value: JournalFormat.signed(metrics.finishDeviationSeconds))
                                 DetailValueRow(title: "执行期间非工作时间", value: JournalFormat.minutes(metrics.nonWorkSeconds ?? 0))
                                 Button("修正实际完成时间") { showFinishEditor = true }
-                                    .font(.subheadline)
+                                    .journalFont(.auxiliary)
                             }
                         }.padding(20)
                     }
-                    GlassCard {
+                    JournalCard {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
-                                Text("工作时段").font(.headline)
+                                Text("工作时段").journalFont(.sectionTitle)
                                 Spacer()
                                 Button("补记") { showAddSession = true }
                                     .disabled(task.status == .running)
                             }
                             if ownSessions.isEmpty {
-                                Text("尚无工作时段").foregroundStyle(.secondary)
+                                Text("尚无工作时段").foregroundStyle(JournalTheme.muted)
                             } else {
                                 ForEach(ownSessions, id: \.id) { session in
                                     Button { selectedSession = session } label: {
@@ -84,7 +84,7 @@ struct TaskDetailView: View {
                                             }
                                             Spacer()
                                             Text(session.endedAt.map { JournalFormat.minutes($0.timeIntervalSince(session.startedAt)) } ?? "计时中")
-                                            Image(systemName: "chevron.right").font(.caption)
+                                            Image(systemName: "chevron.right").journalFont(.auxiliary)
                                         }
                                     }
                                     .buttonStyle(.plain)
@@ -94,15 +94,15 @@ struct TaskDetailView: View {
                         }.padding(20)
                     }
                     if task.status == .completed {
-                        GlassCard {
+                        JournalCard {
                             VStack(alignment: .leading, spacing: 10) {
-                                Text("偏差原因与备注").font(.headline)
+                                Text("偏差原因与备注").journalFont(.sectionTitle)
                                 Text(review?.isRecorded == true ? (review?.reasonCodes.isEmpty == true ? "已记录（文字说明）" : "已记录") : "未记录原因")
                                     .foregroundStyle(JournalTheme.muted)
                                 if let review, !review.reasonCodes.isEmpty {
                                     Text(review.reasonCodes.map { ReviewReason.title(for: $0) }.joined(separator: " · "))
                                 }
-                                if let note = review?.note, !note.isEmpty { Text(note).font(.subheadline) }
+                                if let note = review?.note, !note.isEmpty { Text(note).journalFont(.auxiliary) }
                                 Button("查看或修改原因") { showReview = true }
                                     .buttonStyle(SecondaryCapsule())
                             }.frame(maxWidth: .infinity, alignment: .leading).padding(20)
@@ -115,14 +115,13 @@ struct TaskDetailView: View {
                         Spacer()
                         Button("删除任务", role: .destructive) { showDelete = true }
                     }
-                    .font(.subheadline)
+                    .journalFont(.auxiliary)
                     .padding(.horizontal, 8)
                 }
                 .padding(20)
             }
-            .background(JournalTheme.background.ignoresSafeArea())
-            .navigationTitle("任务详情")
-            .navigationBarTitleDisplayMode(.inline)
+            .journalPage()
+            .journalNavigationTitle("任务详情")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("关闭") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) { Button("编辑") { showEdit = true } }
@@ -186,16 +185,19 @@ struct TaskDetailView: View {
 }
 
 private struct DetailValueRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let title: String
     let value: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
+        (dynamicTypeSize.isAccessibilitySize
+                  ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                  : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 16))) {
             Text(title).foregroundStyle(JournalTheme.muted)
-            Spacer(minLength: 6)
-            Text(value).foregroundStyle(JournalTheme.ink).multilineTextAlignment(.trailing)
+            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 6) }
+            Text(value).foregroundStyle(JournalTheme.ink).multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
         }
-        .font(.subheadline)
+        .journalFont(.auxiliary)
         .accessibilityElement(children: .combine)
     }
 }

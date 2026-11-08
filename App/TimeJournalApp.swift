@@ -50,8 +50,9 @@ private struct MainTabs: View {
             ReviewDashboardView()
                 .tabItem { Label("复盘", systemImage: "chart.bar") }
         }
-        .tint(JournalTheme.purple)
-        .toolbarBackground(Color(red: 0.96, green: 0.92, blue: 0.99), for: .tabBar)
+        .journalFont(.auxiliary)
+        .tint(JournalTheme.accent)
+        .toolbarBackground(JournalTheme.surface, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
     }
 }
@@ -64,15 +65,18 @@ private struct StorageFailureView: View {
             Image(systemName: "externaldrive.badge.exclamationmark")
                 .font(.largeTitle)
             Text("无法打开本地记录")
-                .font(.title2.bold())
+                .journalFont(.pageTitle)
             Text("数据未被清空。请检查设备存储空间，稍后重新打开应用。")
                 .multilineTextAlignment(.center)
             Text(message)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .journalFont(.auxiliary)
+                .foregroundStyle(JournalTheme.muted)
                 .textSelection(.enabled)
         }
         .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .journalPage()
+        .preferredColorScheme(.light)
         .accessibilityElement(children: .combine)
     }
 }
