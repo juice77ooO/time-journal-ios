@@ -6,6 +6,7 @@ struct TaskListView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query(sort: \TaskRecord.createdAt, order: .reverse) private var tasks: [TaskRecord]
     @Query private var sessions: [WorkSession]
+    @ScaledMetric(relativeTo: .headline) private var rowControlDiameter: CGFloat = 64
 
     @State private var segment = 0
     @State private var showNew = false
@@ -15,19 +16,19 @@ struct TaskListView: View {
     @State private var errorMessage: String?
 
     private var running: TaskRecord? { tasks.first { $0.status == .running } }
-    private var visibleTasks: [TaskRecord] {
-        TaskListViewModel.visible(tasks: tasks, segment: segment)
-    }
-
     var body: some View {
+        let current = TaskListViewModel.current(tasks: tasks, sessions: sessions)
+        let visibleTasks = TaskListViewModel.visible(tasks: tasks, segment: segment, excluding: current?.id)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    header
-                    if let running { runningCard(running) }
+                    VStack(alignment: .leading, spacing: 4) {
+                        header
+                        currentTaskSlot(current)
+                    }
                     statusSegment
-                    if visibleTasks.isEmpty { emptyState }
-                    else { taskRows }
+                    if visibleTasks.isEmpty { emptyState(hasCurrentTask: current != nil) }
+                    else { taskRows(visibleTasks) }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 18)
@@ -83,15 +84,17 @@ struct TaskListView: View {
         .journalSegmentColors(selection: segment)
     }
 
-    private var emptyState: some View {
+    private func emptyState(hasCurrentTask: Bool) -> some View {
         JournalCard {
             VStack(spacing: 12) {
                 Image(systemName: "checkmark.square")
                     .font(.largeTitle)
                     .foregroundStyle(JournalTheme.accent)
-                Text(segment == 0 ? (running == nil ? "还没有未结束的任务" : "没有其他未结束的任务") : "还没有已结束的任务")
+                Text(segment == 0
+                     ? (hasCurrentTask ? "没有其他未结束的任务" : "还没有未结束的任务")
+                     : "还没有已结束的任务")
                     .journalFont(.sectionTitle)
-                if segment == 0 && running == nil {
+                if segment == 0 && !hasCurrentTask {
                     Button("新建任务") { showNew = true }
                         .buttonStyle(PrimaryCapsule())
                         .frame(maxWidth: 220)
@@ -102,7 +105,7 @@ struct TaskListView: View {
         }
     }
 
-    private var taskRows: some View {
+    private func taskRows(_ visibleTasks: [TaskRecord]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             if segment == 1 {
                 Text("已结束")
@@ -123,7 +126,7 @@ struct TaskListView: View {
                                      ? "\(task.status.label) · 预计 \(task.estimatedMinutes) 分钟"
                                      : "预计 \(task.estimatedMinutes) 分钟")
                                     .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
-                                if let plannedStartAt = task.plannedStartAt, task.status == .notStarted {
+                                if let plannedStartAt = task.plannedStartAt, !task.status.isFinished {
                                     Text("计划 \(plannedStartAt.formatted(date: .abbreviated, time: .shortened))")
                                         .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                                 }
@@ -131,11 +134,13 @@ struct TaskListView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .buttonStyle(.plain)
-                        if !task.status.isFinished && task.status != .running {
+                        .accessibilityIdentifier("task-row-details")
+                        if !task.status.isFinished {
                             TaskPlaybackButton(
                                 isPaused: task.status == .paused,
                                 investedSeconds: TimeMetrics.forTask(task, sessions: sessions).actualWorkSeconds,
-                                estimatedMinutes: task.estimatedMinutes
+                                estimatedMinutes: task.estimatedMinutes,
+                                diameter: min(rowControlDiameter, 88)
                             ) { start(task) }
                         }
                     }
@@ -145,47 +150,126 @@ struct TaskListView: View {
         }
     }
 
-    private func runningCard(_ task: TaskRecord) -> some View {
-        JournalCard {
-            VStack(alignment: .leading, spacing: 18) {
-                Label("正在计时", systemImage: "circle.fill")
-                    .journalFont(.auxiliary)
-                    .foregroundStyle(JournalTheme.accent)
-                    .padding(.horizontal, 12).padding(.vertical, 7)
-                    .background(JournalTheme.softAccent, in: Capsule())
-                HStack(alignment: .center, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Button { detailTask = task } label: {
-                            Text(task.title).journalFont(.taskName).foregroundStyle(JournalTheme.ink)
-                                .multilineTextAlignment(.leading)
-                        }.buttonStyle(.plain)
-                        TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                            Text(JournalFormat.duration(TimeMetrics.forTask(task, sessions: sessions, now: timeline.date).actualWorkSeconds))
-                                .journalFont(.pageTitle).monospacedDigit()
-                                .foregroundStyle(JournalTheme.ink)
-                                .minimumScaleFactor(0.65)
-                                .lineLimit(1)
+    private func currentTaskSlot(_ task: TaskRecord?) -> some View {
+        let isRunning = task?.status == .running
+        let largeType = dynamicTypeSize.isAccessibilitySize
+        let footerLayout = largeType
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+        let timerLayout = dynamicTypeSize >= .xxxLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 8))
+
+        return ZStack(alignment: .top) {
+            JournalCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    Button { detailTask = task } label: {
+                        Text(task?.title ?? "当前任务")
+                            .journalFont(.taskName)
+                            .foregroundStyle(JournalTheme.ink)
+                            .lineLimit(2, reservesSpace: true)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("current-task-title")
+
+                    Divider().overlay(JournalTheme.divider)
+
+                    footerLayout {
+                        timerLayout {
+                            HStack(spacing: 5) {
+                                Image(systemName: "stopwatch")
+                                    .foregroundStyle(JournalTheme.accent)
+                                    .accessibilityHidden(true)
+                                if let task, isRunning {
+                                    TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                                        currentTaskTimer(TimeMetrics.forTask(task, sessions: sessions, now: timeline.date).actualWorkSeconds)
+                                    }
+                                } else {
+                                    currentTaskTimer(task.map { TimeMetrics.forTask($0, sessions: sessions).actualWorkSeconds } ?? 0)
+                                }
+                            }
+                            .layoutPriority(1)
+                            HStack(spacing: 5) {
+                                if task?.status == .paused {
+                                    Text(TaskStatus.paused.label)
+                                }
+                                Text("预计 \(task?.estimatedMinutes ?? 120) 分钟")
+                            }
+                            .font(.footnote)
+                            .foregroundStyle(JournalTheme.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                         }
-                        Text("已投入 · 预计 \(task.estimatedMinutes) 分钟")
-                            .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if dynamicTypeSize < .xxxLarge {
-                        Image("Kitten")
-                            .resizable().scaledToFit()
-                            .frame(width: 110, height: 145)
-                            .accessibilityHidden(true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        HStack(spacing: 4) {
+                            currentTaskAction(isRunning ? "暂停" : "继续", symbol: isRunning ? "pause.fill" : "play.fill", primary: true) {
+                                guard let task else { return }
+                                if isRunning { perform { try TaskService(context: context).pause(task) } }
+                                else { start(task) }
+                            }
+                            .accessibilityIdentifier("current-task-playback")
+                            currentTaskAction("完成任务", symbol: "checkmark", primary: false) {
+                                if let task { complete(task) }
+                            }
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
                     }
                 }
-                HStack(spacing: 10) {
-                    Button("暂停", systemImage: "pause.fill") { perform { try TaskService(context: context).pause(task) } }
-                        .buttonStyle(PrimaryCapsule())
-                    Button("完成任务") { complete(task) }
-                        .buttonStyle(SecondaryCapsule())
-                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
             }
-            .padding(20)
+            .padding(.top, 60)
+
+            Image("PeekingKitten")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 96, height: 72)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+
+            Path { path in
+                path.move(to: CGPoint(x: 2, y: 9))
+                path.addLine(to: CGPoint(x: 4, y: 2))
+                path.move(to: CGPoint(x: 7, y: 12))
+                path.addLine(to: CGPoint(x: 13, y: 6))
+                path.move(to: CGPoint(x: 10, y: 17))
+                path.addLine(to: CGPoint(x: 18, y: 15))
+            }
+            .stroke(JournalTheme.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            .frame(width: 20, height: 19)
+            .offset(x: 44, y: 4)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
         }
+        .opacity(task == nil ? 0 : 1)
+        .allowsHitTesting(task != nil)
+        .accessibilityHidden(task == nil)
+    }
+
+    private func currentTaskTimer(_ seconds: TimeInterval) -> some View {
+        Text(JournalFormat.duration(seconds))
+            .journalFont(.taskName)
+            .monospacedDigit()
+            .foregroundStyle(JournalTheme.ink)
+            .minimumScaleFactor(0.65)
+            .lineLimit(1)
+            .accessibilityIdentifier("current-task-timer")
+    }
+
+    private func currentTaskAction(_ title: String, symbol: String, primary: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(primary ? JournalTheme.onAccent : JournalTheme.accent)
+                .frame(width: 44, height: 44)
+                .background(primary ? JournalTheme.accent : JournalTheme.softAccent, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .contentShape(Rectangle())
     }
 
     private func start(_ task: TaskRecord) {
@@ -209,8 +293,8 @@ private struct TaskPlaybackButton: View {
     let isPaused: Bool
     let investedSeconds: TimeInterval
     let estimatedMinutes: Int
+    let diameter: CGFloat
     let action: () -> Void
-    @ScaledMetric(relativeTo: .headline) private var diameter: CGFloat = 64
 
     private var progress: Double {
         guard estimatedMinutes > 0 else { return 0 }
@@ -231,16 +315,16 @@ private struct TaskPlaybackButton: View {
                     Circle().fill(JournalTheme.accent)
                 }
                 Image(systemName: "play.fill")
-                    .font(.system(size: min(diameter, 88) * 0.32, weight: .semibold))
+                    .font(.system(size: diameter * 0.32, weight: .semibold))
                     .foregroundStyle(isPaused ? JournalTheme.accent : JournalTheme.onAccent)
                     .offset(x: 2)
             }
-            .frame(width: min(diameter, 88), height: min(diameter, 88))
+            .frame(width: diameter, height: diameter)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(isPaused ? "继续" : "开始")
-        .accessibilityValue(isPaused ? "已投入预计工时的 \(Int((progress * 100).rounded(.down)))%" : "")
+        .accessibilityValue(isPaused ? "预计工时的 \(Int((progress * 100).rounded(.down)))%" : "")
         .accessibilityHint(isPaused ? "继续此任务计时。圆环仅表示有效工时相对预计工时的比例，不代表任务完成度。" : "开始此任务计时")
     }
 }

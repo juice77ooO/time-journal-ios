@@ -1,6 +1,11 @@
 import XCTest
 
 final class TimeJournalUITests: XCTestCase {
+    @MainActor private func taskRow(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(identifier: "task-row-details")
+            .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+    }
+
     // Keep visual audits separate so a contrast failure does not hide functional regressions.
     @MainActor private func taskForContrastAudit(paused: Bool) -> XCUIApplication {
         let app = XCUIApplication()
@@ -108,6 +113,7 @@ final class TimeJournalUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments.append("--timejournal-ui-test")
         app.launch()
+        let taskName = "整理下一阶段的项目方案与所有待评审的交付内容"
 
         let newTask = app.buttons["新建任务"].firstMatch
         XCTAssertTrue(newTask.waitForExistence(timeout: 10))
@@ -115,7 +121,7 @@ final class TimeJournalUITests: XCTestCase {
         let title = app.textFields["任务名称"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         title.tap()
-        title.typeText("模拟器路径验证")
+        title.typeText(taskName)
         let estimate = app.textFields["预计有效工时，分钟"]
         estimate.tap()
         estimate.typeText("1")
@@ -126,18 +132,63 @@ final class TimeJournalUITests: XCTestCase {
 
         let start = app.buttons["开始"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 5))
+        let selector = app.segmentedControls.firstMatch
+        let originalSelectorFrame = selector.frame
+        let row = taskRow(taskName, in: app)
+        let currentTitle = app.buttons["current-task-title"]
+        XCTAssertTrue(row.exists)
+        XCTAssertFalse(currentTitle.exists)
+
+        func checkCurrentTaskInBothSegments() {
+            XCTAssertEqual(currentTitle.label, taskName)
+            XCTAssertFalse(row.exists)
+            selector.buttons["已结束"].tap()
+            XCTAssertEqual(currentTitle.label, taskName)
+            XCTAssertFalse(row.exists)
+            selector.buttons["未结束"].tap()
+            XCTAssertEqual(currentTitle.label, taskName)
+            XCTAssertFalse(row.exists)
+        }
+
         start.tap()
-        XCTAssertTrue(app.staticTexts["正在计时"].waitForExistence(timeout: 5))
-        let runningCapture = XCTAttachment(screenshot: app.screenshot())
-        runningCapture.name = "running-card"
-        runningCapture.lifetime = .keepAlways
-        add(runningCapture)
-        app.buttons["暂停"].tap()
-        XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["已暂停 · 预计 1 分钟"].exists)
-        XCTAssertTrue((app.buttons["继续"].value as? String)?.contains("已投入预计工时的") == true)
-        capture("playback-paused-ring", app: app)
-        app.buttons["继续"].tap()
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["正在计时"].exists)
+        XCTAssertFalse(row.exists)
+        XCTAssertFalse(start.exists)
+        XCTAssertEqual(selector.frame, originalSelectorFrame)
+        let playback = app.buttons["current-task-playback"]
+        let originalPlaybackFrame = playback.frame
+        XCTAssertTrue(playback.isHittable)
+        XCTAssertTrue(app.buttons["完成任务"].isHittable)
+        let timer = app.staticTexts["current-task-timer"]
+        XCTAssertEqual(currentTitle.label, taskName)
+        XCTAssertGreaterThan(currentTitle.frame.width, timer.frame.width)
+        XCTAssertLessThanOrEqual(currentTitle.frame.maxY, timer.frame.minY)
+        XCTAssertTrue(timer.label.range(of: #"^\d{2,}:\d{2}:\d{2}$"#, options: .regularExpression) != nil)
+        let runningTime = timer.label
+        let tick = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", runningTime), object: timer)
+        XCTAssertEqual(XCTWaiter.wait(for: [tick], timeout: 4), .completed)
+        XCTAssertGreaterThan(timer.label, runningTime)
+        checkCurrentTaskInBothSegments()
+        capture("current-task-running", app: app)
+        playback.tap()
+        XCTAssertEqual(playback.label, "继续")
+        XCTAssertEqual(playback.frame, originalPlaybackFrame)
+        XCTAssertEqual(selector.frame, originalSelectorFrame)
+        checkCurrentTaskInBothSegments()
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "继续")).count, 1)
+        let pausedTime = timer.label
+        let pausedTick = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", pausedTime), object: timer)
+        XCTAssertEqual(XCTWaiter.wait(for: [pausedTick], timeout: 1.25), .timedOut)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "已投入")).firstMatch.exists)
+        capture("current-task-paused", app: app)
+        playback.tap()
+        XCTAssertEqual(playback.label, "暂停")
+        XCTAssertFalse(row.exists)
+        let resumedTick = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", pausedTime), object: timer)
+        XCTAssertEqual(XCTWaiter.wait(for: [resumedTick], timeout: 4), .completed)
+        XCTAssertGreaterThan(timer.label, pausedTime)
+        checkCurrentTaskInBothSegments()
         app.buttons["完成任务"].tap()
 
         XCTAssertTrue(app.staticTexts["任务已完成"].waitForExistence(timeout: 5))
@@ -149,6 +200,15 @@ final class TimeJournalUITests: XCTestCase {
         app.buttons["比预想简单"].tap()
         XCTAssertTrue(app.staticTexts["已保存"].waitForExistence(timeout: 5))
         app.buttons["完成"].tap()
+        XCTAssertFalse(timer.exists)
+        XCTAssertFalse(currentTitle.exists)
+        XCTAssertFalse(row.exists)
+        XCTAssertEqual(selector.frame, originalSelectorFrame)
+        selector.buttons["已结束"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertFalse(currentTitle.exists)
+        selector.buttons["未结束"].tap()
+        XCTAssertFalse(row.exists)
 
         let reviewTab = app.tabBars.buttons["复盘"]
         XCTAssertTrue(reviewTab.waitForExistence(timeout: 5))
@@ -232,31 +292,44 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["已保存"].exists)
     }
 
-    @MainActor func testRunningTaskRestoresAfterBackgroundAndProcessRestart() throws {
+    @MainActor func testCurrentTaskRestoresWithoutDuplicatesAfterBackgroundAndProcessRestart() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--timejournal-ui-test-persistent", UUID().uuidString]
         app.launch()
+        let name = "重启恢复验证"
+        let row = taskRow(name, in: app)
+        let currentTitle = app.buttons["current-task-title"]
         app.buttons["新建任务"].firstMatch.tap()
         let title = app.textFields["任务名称"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         title.tap()
-        title.typeText("重启恢复验证")
+        title.typeText(name)
         let estimate = app.textFields["预计有效工时，分钟"]
         estimate.tap()
         estimate.typeText("5")
         app.buttons["收起键盘"].tap()
         app.buttons["保存任务"].tap()
         app.buttons["开始"].tap()
-        XCTAssertTrue(app.staticTexts["正在计时"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
 
         XCUIDevice.shared.press(.home)
         app.activate()
-        XCTAssertTrue(app.staticTexts["正在计时"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.staticTexts["正在计时"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
+        XCTAssertEqual(currentTitle.label, name)
+        XCTAssertFalse(row.exists)
         app.buttons["暂停"].tap()
         XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
+        let timer = app.staticTexts["current-task-timer"]
+        let pausedTime = timer.label
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
+        XCTAssertEqual(currentTitle.label, name)
+        XCTAssertFalse(row.exists)
+        XCTAssertEqual(timer.label, pausedTime)
     }
 
     @MainActor func testSwitchConfirmationAndCancelPreserveOneRunningTask() throws {
@@ -279,26 +352,41 @@ final class TimeJournalUITests: XCTestCase {
 
         createTask("原任务")
         app.buttons["开始"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["正在计时"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
         createTask("新任务")
 
         app.buttons["暂停"].tap()
         XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["开始"].exists)
+        XCTAssertTrue(taskRow("新任务", in: app).exists)
+        XCTAssertFalse(taskRow("原任务", in: app).exists)
         capture("playback-new-and-paused", app: app)
         app.buttons["继续"].tap()
 
         app.buttons["开始"].firstMatch.tap()
         XCTAssertTrue(app.buttons["暂停当前任务并开始新任务"].waitForExistence(timeout: 5))
         app.buttons["取消"].tap()
-        XCTAssertTrue(app.staticTexts["正在计时"].exists)
-        XCTAssertTrue(app.buttons["原任务"].exists)
+        XCTAssertTrue(app.buttons["暂停"].exists)
+        XCTAssertEqual(app.buttons["current-task-title"].label, "原任务")
 
         app.buttons["开始"].firstMatch.tap()
         app.buttons["暂停当前任务并开始新任务"].tap()
-        XCTAssertTrue(app.buttons["新任务"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["current-task-title"].label, "新任务")
         XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", "正在计时")).count, 1)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "暂停")).count, 1)
+        XCTAssertFalse(taskRow("新任务", in: app).exists)
+        XCTAssertTrue(taskRow("原任务", in: app).exists)
+
+        app.buttons["current-task-playback"].tap()
+        XCTAssertEqual(app.buttons["current-task-playback"].label, "继续")
+        XCTAssertFalse(taskRow("新任务", in: app).exists)
+        XCTAssertTrue(taskRow("原任务", in: app).exists)
+        app.buttons["完成任务"].tap()
+        XCTAssertTrue(app.buttons["跳过"].waitForExistence(timeout: 5))
+        app.buttons["跳过"].tap()
+        XCTAssertFalse(app.buttons["current-task-title"].exists)
+        XCTAssertTrue(taskRow("原任务", in: app).exists)
+        XCTAssertTrue(app.buttons["继续"].exists)
     }
 
     @MainActor func testAccessibilityAuditForEmptyHomeAndDailyReview() throws {

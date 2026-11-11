@@ -392,8 +392,7 @@ enum JournalFormat {
         let hours = whole / 3600
         let minutes = (whole % 3600) / 60
         let rest = whole % 60
-        if hours > 0 { return String(format: "%d:%02d:%02d", hours, minutes, rest) }
-        return String(format: "%02d:%02d", minutes, rest)
+        return String(format: "%02d:%02d:%02d", hours, minutes, rest)
     }
 
     static func minutes(_ seconds: TimeInterval) -> String {
