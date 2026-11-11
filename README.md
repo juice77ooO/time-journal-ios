@@ -1,5 +1,11 @@
 # 工时手记 2.0
 
+私有源码仓库：[time-journal-ios](https://github.com/juice77ooO/time-journal-ios)。当前采用方案 B「柔和紫」主题：`#F1EBFF` → `#F7F4FF` → `#FAFAFE` 纵向渐变、白色卡片、深蓝灰文字与 `#7C5CFF` 强调色。主题覆盖任务、日/周复盘、详情和编辑弹窗，保持动态字体的 20/17/15 pt 字阶及现有布局。任务按「未结束／已结束」浏览，名称搜索及任务行左侧装饰图标已移除。主题 Token 与原生控件配色集中在 `App/Views/JournalTheme.swift`。
+
+当前实施范围见 [柔和紫计划](docs/plans/2026-11-11-soft-purple-theme.md)，验证与对比度取舍见 [柔和紫验收记录](docs/verification/2026-11-11-soft-purple.md)。分段选择器和底部导航采用定制配色绘制，保留原生标签、点击、无障碍及布局。历史视觉记录见 [首轮验收](docs/verification/2026-11-07-mint-ui-refresh.md)；原生系统警告框与日期选择控件保留系统排版。
+
+2026-11-08 任务列表进一步精简，移除对应状态文案与分组标题；2026-11-11 将播放按钮同步为紫底白色图标、进度环同步为浅紫轨道和紫色弧线。圆环表示累计有效工时 / 预计有效工时，达到预计时长只显示满环，不自动完成。历史设计见 [按钮更新验收记录](docs/verification/2026-11-08-task-playback.md)，当前主题范围及对比度取舍见 [方案 B 实施计划](docs/plans/2026-11-11-soft-purple-theme.md)。
+
 独立的 iOS 17+ 个人任务工时追踪 App。SwiftUI + SwiftData，纯本地离线，无账号、网络或第三方 SDK。工程不读取其他版本的数据。
 
 ## 打开与使用

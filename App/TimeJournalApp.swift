@@ -7,6 +7,7 @@ struct TimeJournalApp: App {
     private let storageError: String?
 
     init() {
+        JournalTheme.configureNativeAppearance()
         do {
             let arguments = ProcessInfo.processInfo.arguments
             let configuration: ModelConfiguration
@@ -43,16 +44,21 @@ struct TimeJournalApp: App {
 }
 
 private struct MainTabs: View {
+    @State private var selection = 0
     var body: some View {
-        TabView {
+        TabView(selection: $selection) {
             TaskListView()
                 .tabItem { Label("任务", systemImage: "checkmark.square") }
+                .tag(0)
             ReviewDashboardView()
                 .tabItem { Label("复盘", systemImage: "chart.bar") }
+                .tag(1)
         }
-        .tint(JournalTheme.purple)
-        .toolbarBackground(Color(red: 0.96, green: 0.92, blue: 0.99), for: .tabBar)
+        .journalFont(.auxiliary)
+        .tint(JournalTheme.accent)
+        .toolbarBackground(JournalTheme.surface, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
+        .background(JournalTabBarColors(selection: selection).allowsHitTesting(false).accessibilityHidden(true))
     }
 }
 
@@ -64,15 +70,18 @@ private struct StorageFailureView: View {
             Image(systemName: "externaldrive.badge.exclamationmark")
                 .font(.largeTitle)
             Text("无法打开本地记录")
-                .font(.title2.bold())
+                .journalFont(.pageTitle)
             Text("数据未被清空。请检查设备存储空间，稍后重新打开应用。")
                 .multilineTextAlignment(.center)
             Text(message)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .journalFont(.auxiliary)
+                .foregroundStyle(JournalTheme.muted)
                 .textSelection(.enabled)
         }
         .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .journalPage()
+        .preferredColorScheme(.light)
         .accessibilityElement(children: .combine)
     }
 }
