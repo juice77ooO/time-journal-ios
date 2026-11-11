@@ -24,6 +24,7 @@ struct ReviewDashboardView: View {
                             Text("周").tag(1)
                         }
                         .pickerStyle(.segmented)
+                        .journalSegmentColors(selection: mode)
                         if mode == 0 { dayContent(now: timeline.date) }
                         else { weekContent(now: timeline.date) }
                     }

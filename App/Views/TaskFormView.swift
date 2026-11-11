@@ -50,6 +50,7 @@ struct TaskFormView: View {
                     Text("任务").journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
                 }
                 .listRowBackground(JournalTheme.surface)
+                .listRowSeparatorTint(JournalTheme.divider)
                 Section {
                     Toggle("设置计划开始", isOn: $hasPlannedStart)
                     if hasPlannedStart {
@@ -65,6 +66,7 @@ struct TaskFormView: View {
                     Text(task?.planLocked == true ? "首次开始后计划已锁定；仍可修改任务名称。" : "计划时间与预计有效工时相互独立，可留空。").journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                 }
                 .listRowBackground(JournalTheme.surface)
+                .listRowSeparatorTint(JournalTheme.divider)
                 .disabled(task?.planLocked == true)
                 Section {
                     Button(task == nil ? "保存任务" : "保存修改") { save() }

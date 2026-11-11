@@ -83,7 +83,7 @@ struct ReviewEditorView: View {
                                                     .fixedSize(horizontal: false, vertical: true)
                                             }
                                             .journalFont(.auxiliary)
-                                            .foregroundStyle(selectedCodes.contains(reason.code) ? .white : JournalTheme.ink)
+                                            .foregroundStyle(selectedCodes.contains(reason.code) ? JournalTheme.onAccent : JournalTheme.ink)
                                             .frame(maxWidth: .infinity, minHeight: 48)
                                             .padding(.horizontal, 8)
                                             .background(selectedCodes.contains(reason.code) ? JournalTheme.accent : JournalTheme.softAccent, in: RoundedRectangle(cornerRadius: 16))

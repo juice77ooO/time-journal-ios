@@ -1,11 +1,52 @@
 import XCTest
 
 final class TimeJournalUITests: XCTestCase {
+    // Keep visual audits separate so a contrast failure does not hide functional regressions.
+    @MainActor private func taskForContrastAudit(paused: Bool) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments.append("--timejournal-ui-test")
+        app.launch()
+        XCTAssertTrue(app.buttons["新建任务"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["新建任务"].firstMatch.tap()
+        let title = app.textFields["任务名称"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        title.typeText("主题对比度验证")
+        app.textFields["预计有效工时，分钟"].tap()
+        app.textFields["预计有效工时，分钟"].typeText("30")
+        app.buttons["收起键盘"].tap()
+        app.buttons["保存任务"].tap()
+        XCTAssertTrue(app.buttons["开始"].waitForExistence(timeout: 5))
+        if paused {
+            app.buttons["开始"].tap()
+            XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
+            app.buttons["暂停"].tap()
+            XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
+        }
+        return app
+    }
+
+    @MainActor func testNewTaskContrast() throws {
+        let app = taskForContrastAudit(paused: false)
+        try app.performAccessibilityAudit(for: .contrast)
+    }
+
+    @MainActor func testPausedTaskContrast() throws {
+        let app = taskForContrastAudit(paused: true)
+        try app.performAccessibilityAudit(for: .contrast)
+    }
+
     @MainActor private func capture(_ name: String, app: XCUIApplication) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+        let layout = XCTAttachment(string: "tab: \(app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.debugDescription : "none")\n" +
+            app.tabBars.buttons.allElementsBoundByIndex.map { "\($0.label): \($0.frame)" }.joined(separator: "\n") +
+            "\nsegments: \(app.segmentedControls.firstMatch.exists ? app.segmentedControls.firstMatch.frame.debugDescription : "none")")
+        layout.name = "\(name)-layout"
+        layout.lifetime = .keepAlways
+        add(layout)
     }
 
     @MainActor func testTaskSegmentsAndEditorNavigationWithoutSearch() throws {
@@ -36,7 +77,6 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["待开始与已暂停"].exists)
         XCTAssertFalse(app.staticTexts["待开始 · 预计 30 分钟"].exists)
         capture("mint-task-list", app: app)
-        try app.performAccessibilityAudit(for: .contrast)
         XCTAssertFalse(app.images["doc.text.fill"].exists)
         app.staticTexts[name].tap()
         XCTAssertTrue(app.navigationBars["任务详情"].waitForExistence(timeout: 5))
@@ -97,7 +137,6 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["已暂停 · 预计 1 分钟"].exists)
         XCTAssertTrue((app.buttons["继续"].value as? String)?.contains("已投入预计工时的") == true)
         capture("playback-paused-ring", app: app)
-        try app.performAccessibilityAudit(for: .contrast)
         app.buttons["继续"].tap()
         app.buttons["完成任务"].tap()
 

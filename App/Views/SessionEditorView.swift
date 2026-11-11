@@ -30,6 +30,7 @@ struct SessionEditorView: View {
                         }
                     }
                     .listRowBackground(JournalTheme.surface)
+                    .listRowSeparatorTint(JournalTheme.divider)
                 } else {
                     Section {
                         DatePicker("开始", selection: $start, displayedComponents: [.date, .hourAndMinute])
@@ -42,6 +43,7 @@ struct SessionEditorView: View {
                         Text("原始工作时段").journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
                     }
                     .listRowBackground(JournalTheme.surface)
+                    .listRowSeparatorTint(JournalTheme.divider)
                     Section {
                         Button(session == nil ? "添加时段" : "保存修正") { save() }
                             .frame(maxWidth: .infinity)
@@ -54,6 +56,7 @@ struct SessionEditorView: View {
                         Text("时段不能倒序、未来或与任何任务的工作记录重叠。跨日显示仍对应同一条原始记录。").journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                     }
                     .listRowBackground(JournalTheme.surface)
+                    .listRowSeparatorTint(JournalTheme.divider)
                 }
             }
             .scrollContentBackground(.hidden)
@@ -107,6 +110,7 @@ struct FinishEditorView: View {
                     Text("完成时间不能早于最后一段工作结束，也不能晚于现在。更改后，日完成列表和周统计会重新归属。").journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                 }
                 .listRowBackground(JournalTheme.surface)
+                .listRowSeparatorTint(JournalTheme.divider)
             }
             .scrollContentBackground(.hidden)
             .journalPage()

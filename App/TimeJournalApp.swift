@@ -7,6 +7,7 @@ struct TimeJournalApp: App {
     private let storageError: String?
 
     init() {
+        JournalTheme.configureNativeAppearance()
         do {
             let arguments = ProcessInfo.processInfo.arguments
             let configuration: ModelConfiguration
@@ -43,17 +44,21 @@ struct TimeJournalApp: App {
 }
 
 private struct MainTabs: View {
+    @State private var selection = 0
     var body: some View {
-        TabView {
+        TabView(selection: $selection) {
             TaskListView()
                 .tabItem { Label("任务", systemImage: "checkmark.square") }
+                .tag(0)
             ReviewDashboardView()
                 .tabItem { Label("复盘", systemImage: "chart.bar") }
+                .tag(1)
         }
         .journalFont(.auxiliary)
         .tint(JournalTheme.accent)
         .toolbarBackground(JournalTheme.surface, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
+        .background(JournalTabBarColors(selection: selection).allowsHitTesting(false).accessibilityHidden(true))
     }
 }
 

@@ -66,6 +66,7 @@ struct TaskListView: View {
             Button { showNew = true } label: {
                 Image(systemName: "plus")
                     .font(.title2.weight(.medium))
+                    .foregroundStyle(JournalTheme.accent)
                     .frame(width: 52, height: 52)
                     .background(JournalTheme.surface, in: Circle())
             }
@@ -79,6 +80,7 @@ struct TaskListView: View {
             Text("已结束").tag(1)
         }
         .pickerStyle(.segmented)
+        .journalSegmentColors(selection: segment)
     }
 
     private var emptyState: some View {
@@ -219,18 +221,18 @@ private struct TaskPlaybackButton: View {
         Button(action: action) {
             ZStack {
                 if isPaused {
-                    Circle().strokeBorder(JournalTheme.pausedTrack, lineWidth: 4)
+                    Circle().strokeBorder(JournalTheme.softAccent, lineWidth: 4)
                     Circle()
                         .trim(from: 0, to: progress)
-                        .stroke(JournalTheme.pausedAccent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .stroke(JournalTheme.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .padding(2)
                 } else {
-                    Circle().fill(JournalTheme.softAccent)
+                    Circle().fill(JournalTheme.accent)
                 }
                 Image(systemName: "play.fill")
                     .font(.system(size: min(diameter, 88) * 0.32, weight: .semibold))
-                    .foregroundStyle(isPaused ? JournalTheme.pausedAccent : JournalTheme.accent)
+                    .foregroundStyle(isPaused ? JournalTheme.accent : JournalTheme.onAccent)
                     .offset(x: 2)
             }
             .frame(width: min(diameter, 88), height: min(diameter, 88))
