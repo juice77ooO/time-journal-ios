@@ -155,15 +155,17 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["正在计时"].exists)
         XCTAssertFalse(row.exists)
         XCTAssertFalse(start.exists)
-        XCTAssertEqual(selector.frame, originalSelectorFrame)
+        let activeSelectorFrame = selector.frame
+        XCTAssertGreaterThan(activeSelectorFrame.minY, originalSelectorFrame.minY)
         let playback = app.buttons["current-task-playback"]
         let originalPlaybackFrame = playback.frame
         XCTAssertTrue(playback.isHittable)
         XCTAssertTrue(app.buttons["完成任务"].isHittable)
         let timer = app.staticTexts["current-task-timer"]
+        XCTAssertFalse(app.staticTexts["current-task-state"].exists)
         XCTAssertEqual(currentTitle.label, taskName)
         XCTAssertGreaterThan(currentTitle.frame.width, timer.frame.width)
-        XCTAssertLessThanOrEqual(currentTitle.frame.maxY, timer.frame.minY)
+        XCTAssertGreaterThanOrEqual(currentTitle.frame.minY, timer.frame.maxY)
         XCTAssertTrue(timer.label.range(of: #"^\d{2,}:\d{2}:\d{2}$"#, options: .regularExpression) != nil)
         let runningTime = timer.label
         let tick = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", runningTime), object: timer)
@@ -173,8 +175,10 @@ final class TimeJournalUITests: XCTestCase {
         capture("current-task-running", app: app)
         playback.tap()
         XCTAssertEqual(playback.label, "继续")
+        XCTAssertFalse(app.staticTexts["已暂停"].exists)
+        XCTAssertFalse(app.staticTexts["任务暂时停止计时"].exists)
         XCTAssertEqual(playback.frame, originalPlaybackFrame)
-        XCTAssertEqual(selector.frame, originalSelectorFrame)
+        XCTAssertEqual(selector.frame, activeSelectorFrame)
         checkCurrentTaskInBothSegments()
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "继续")).count, 1)
         let pausedTime = timer.label
@@ -189,6 +193,7 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [resumedTick], timeout: 4), .completed)
         XCTAssertGreaterThan(timer.label, pausedTime)
         checkCurrentTaskInBothSegments()
+        capture("current-task-resumed", app: app)
         app.buttons["完成任务"].tap()
 
         XCTAssertTrue(app.staticTexts["任务已完成"].waitForExistence(timeout: 5))
@@ -204,6 +209,7 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertFalse(currentTitle.exists)
         XCTAssertFalse(row.exists)
         XCTAssertEqual(selector.frame, originalSelectorFrame)
+        capture("current-task-cleared", app: app)
         selector.buttons["已结束"].tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertFalse(currentTitle.exists)
@@ -330,6 +336,12 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertEqual(currentTitle.label, name)
         XCTAssertFalse(row.exists)
         XCTAssertEqual(timer.label, pausedTime)
+        app.buttons["继续"].tap()
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
+        XCTAssertEqual(currentTitle.label, name)
+        XCTAssertFalse(row.exists)
     }
 
     @MainActor func testSwitchConfirmationAndCancelPreserveOneRunningTask() throws {
