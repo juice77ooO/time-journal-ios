@@ -196,12 +196,12 @@ struct TaskListView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                     HStack(spacing: 4) {
-                        currentTaskAction(isRunning ? "暂停" : "继续", symbol: isRunning ? "pause.fill" : "play.fill", primary: true) {
+                        currentTaskAction(isRunning ? "暂停" : "继续", symbol: isRunning ? "pause.fill" : "play.fill") {
                             if isRunning { perform { try TaskService(context: context).pause(task) } }
                             else { start(task) }
                         }
                         .accessibilityIdentifier("current-task-playback")
-                        currentTaskAction("完成任务", symbol: "checkmark", primary: false) { complete(task) }
+                        currentTaskAction("完成任务", symbol: "checkmark") { complete(task) }
                     }
                     .fixedSize(horizontal: true, vertical: false)
                 }
@@ -262,17 +262,17 @@ struct TaskListView: View {
             .accessibilityIdentifier("current-task-timer")
     }
 
-    private func currentTaskAction(_ title: String, symbol: String, primary: Bool, action: @escaping () -> Void) -> some View {
+    private func currentTaskAction(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(primary ? JournalTheme.onAccent : JournalTheme.accent)
+                .foregroundStyle(JournalTheme.accent)
                 .frame(width: 44, height: 44)
-                .background(primary ? JournalTheme.accent : JournalTheme.softAccent, in: Circle())
+                .background(Circle().strokeBorder(JournalTheme.softAccent, lineWidth: 4))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
-        .contentShape(Rectangle())
     }
 
     private func start(_ task: TaskRecord) {
@@ -329,19 +329,17 @@ private struct TaskPlaybackButton: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                if isPaused {
-                    Circle().strokeBorder(JournalTheme.softAccent, lineWidth: 4)
+                Circle().strokeBorder(JournalTheme.softAccent, lineWidth: 4)
+                if isPaused && progress > 0 {
                     Circle()
                         .trim(from: 0, to: progress)
                         .stroke(JournalTheme.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .padding(2)
-                } else {
-                    Circle().fill(JournalTheme.accent)
                 }
                 Image(systemName: "play.fill")
                     .font(.system(size: diameter * 0.32, weight: .semibold))
-                    .foregroundStyle(isPaused ? JournalTheme.accent : JournalTheme.onAccent)
+                    .foregroundStyle(JournalTheme.accent)
                     .offset(x: 2)
             }
             .frame(width: diameter, height: diameter)
