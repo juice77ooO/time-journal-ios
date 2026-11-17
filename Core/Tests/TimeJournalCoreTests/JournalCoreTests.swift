@@ -44,7 +44,11 @@ private enum TestStorage {
         #expect(tasks.count == 1)
         #expect(tasks.first?.id == id)
         #expect(try service.allSessions().count == 1)
-        #expect(try service.allSessions().first?.endedAt != nil)
+        let task = try #require(tasks.first)
+        let sessions = try service.allSessions()
+        #expect(task.status == .completed)
+        #expect(task.actualFinishAt == Date(timeIntervalSince1970: 1_001_900))
+        #expect(TimeMetrics.forTask(task, sessions: sessions).actualWorkSeconds == 1800)
         #expect(try service.allReviews().first?.reasonCodes == ["simpler"])
         #expect(try service.allReviews().first?.note == "资料可复用")
     }

@@ -6,6 +6,28 @@ final class TimeJournalUITests: XCTestCase {
             .matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
     }
 
+    @MainActor private func revealCompletion(on card: XCUIElement, in app: XCUIApplication) -> XCUIElement {
+        let complete = app.buttons["swipe-complete-task"]
+        XCTAssertFalse(complete.exists)
+        swipeCard(at: card, in: app)
+        XCTAssertTrue(complete.waitForExistence(timeout: 5))
+        XCTAssertTrue(complete.isHittable)
+        XCTAssertTrue(card.isHittable)
+        XCTAssertGreaterThanOrEqual(card.frame.minX, app.frame.minX)
+        XCTAssertFalse(app.staticTexts["任务已完成"].exists)
+        return complete
+    }
+
+    @MainActor private func swipeCard(at title: XCUIElement, in app: XCUIApplication, left: Bool = true) {
+        // The title's accessibility frame can be too narrow for a swipe on a short name.
+        let y = (title.frame.midY - app.frame.minY) / app.frame.height
+        let leading = app.coordinate(withNormalizedOffset: CGVector(dx: 0.18, dy: y))
+        let trailing = app.coordinate(withNormalizedOffset: CGVector(dx: 0.82, dy: y))
+        let start = left ? trailing : leading
+        let end = left ? leading : trailing
+        start.press(forDuration: 0.05, thenDragTo: end)
+    }
+
     // Keep visual audits separate so a contrast failure does not hide functional regressions.
     @MainActor private func taskForContrastAudit(paused: Bool) -> XCUIApplication {
         let app = XCUIApplication()
@@ -92,7 +114,7 @@ final class TimeJournalUITests: XCTestCase {
         app.buttons["取消"].tap()
         app.buttons["关闭"].tap()
         app.buttons["开始"].tap()
-        app.buttons["完成任务"].tap()
+        revealCompletion(on: app.buttons["current-task-title"], in: app).tap()
         XCTAssertTrue(app.buttons["跳过"].waitForExistence(timeout: 5))
         app.buttons["跳过"].tap()
         XCTAssertFalse(app.staticTexts[name].exists)
@@ -160,7 +182,8 @@ final class TimeJournalUITests: XCTestCase {
         let playback = app.buttons["current-task-playback"]
         let originalPlaybackFrame = playback.frame
         XCTAssertTrue(playback.isHittable)
-        XCTAssertTrue(app.buttons["完成任务"].isHittable)
+        XCTAssertFalse(app.buttons["完成任务"].exists)
+        XCTAssertFalse(app.buttons["swipe-complete-task"].exists)
         let timer = app.staticTexts["current-task-timer"]
         XCTAssertFalse(app.staticTexts["current-task-state"].exists)
         XCTAssertEqual(currentTitle.label, taskName)
@@ -194,7 +217,12 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertGreaterThan(timer.label, pausedTime)
         checkCurrentTaskInBothSegments()
         capture("current-task-resumed", app: app)
-        app.buttons["完成任务"].tap()
+        let complete = revealCompletion(on: currentTitle, in: app)
+        XCTAssertEqual(playback.label, "暂停")
+        capture("current-task-swipe-completion", app: app)
+        swipeCard(at: currentTitle, in: app, left: false)
+        XCTAssertFalse(complete.exists)
+        revealCompletion(on: currentTitle, in: app).tap()
 
         XCTAssertTrue(app.staticTexts["任务已完成"].waitForExistence(timeout: 5))
         let completionCapture = XCTAttachment(screenshot: app.screenshot())
@@ -244,7 +272,7 @@ final class TimeJournalUITests: XCTestCase {
         app.buttons["收起键盘"].tap()
         app.buttons["保存任务"].tap()
         app.buttons["开始"].tap()
-        app.buttons["完成任务"].tap()
+        revealCompletion(on: app.buttons["current-task-title"], in: app).tap()
         XCTAssertTrue(app.buttons["跳过"].waitForExistence(timeout: 5))
         app.buttons["跳过"].tap()
 
@@ -283,7 +311,7 @@ final class TimeJournalUITests: XCTestCase {
         app.buttons["收起键盘"].tap()
         app.buttons["保存任务"].tap()
         app.buttons["开始"].tap()
-        app.buttons["完成任务"].tap()
+        revealCompletion(on: app.buttons["current-task-title"], in: app).tap()
         XCTAssertTrue(app.staticTexts["任务已完成"].waitForExistence(timeout: 5))
         app.buttons["备注（可选）"].tap()
         let note = app.textViews["复盘备注"]
@@ -393,12 +421,24 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertEqual(app.buttons["current-task-playback"].label, "继续")
         XCTAssertFalse(taskRow("新任务", in: app).exists)
         XCTAssertTrue(taskRow("原任务", in: app).exists)
-        app.buttons["完成任务"].tap()
+        revealCompletion(on: app.buttons["current-task-title"], in: app).tap()
         XCTAssertTrue(app.buttons["跳过"].waitForExistence(timeout: 5))
         app.buttons["跳过"].tap()
         XCTAssertFalse(app.buttons["current-task-title"].exists)
-        XCTAssertTrue(taskRow("原任务", in: app).exists)
+        let pausedRow = taskRow("原任务", in: app)
+        XCTAssertTrue(pausedRow.exists)
         XCTAssertTrue(app.buttons["继续"].exists)
+        let complete = revealCompletion(on: pausedRow, in: app)
+        XCTAssertTrue(app.buttons["继续"].exists)
+        capture("paused-row-swipe-completion", app: app)
+        complete.tap()
+        XCTAssertTrue(app.buttons["跳过"].waitForExistence(timeout: 5))
+        app.buttons["跳过"].tap()
+        XCTAssertFalse(pausedRow.exists)
+        app.segmentedControls.buttons["已结束"].tap()
+        XCTAssertTrue(pausedRow.exists)
+        swipeCard(at: pausedRow, in: app)
+        XCTAssertFalse(app.buttons["swipe-complete-task"].exists)
     }
 
     @MainActor func testAccessibilityAuditForEmptyHomeAndDailyReview() throws {

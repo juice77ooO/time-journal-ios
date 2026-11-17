@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 struct TaskListView: View {
     @Environment(\.modelContext) private var context
@@ -10,6 +11,7 @@ struct TaskListView: View {
     @ScaledMetric(relativeTo: .title2) private var currentTimerSize: CGFloat = 30
 
     @State private var segment = 0
+    @State private var revealedTaskID: UUID?
     @State private var showNew = false
     @State private var detailTask: TaskRecord?
     @State private var reviewTask: TaskRecord?
@@ -38,6 +40,8 @@ struct TaskListView: View {
                 .padding(.bottom, 36)
             }
             .journalPage()
+            .onChange(of: segment) { revealedTaskID = nil }
+            .onChange(of: current?.id) { revealedTaskID = nil }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showNew) { TaskFormView() }
             .sheet(item: $detailTask) { TaskDetailView(task: $0) }
@@ -116,11 +120,11 @@ struct TaskListView: View {
                     .accessibilityAddTraits(.isHeader)
             }
             ForEach(visibleTasks, id: \.id) { task in
-                JournalCard {
+                taskCard(for: task) {
                     (dynamicTypeSize.isAccessibilitySize
                               ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
                               : AnyLayout(HStackLayout(spacing: 16))) {
-                        Button { detailTask = task } label: {
+                        Button { openDetails(task) } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(task.title).journalFont(.taskName).foregroundStyle(JournalTheme.ink)
                                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
@@ -165,7 +169,7 @@ struct TaskListView: View {
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
 
         return ZStack(alignment: .top) {
-            JournalCard {
+            taskCard(for: task) {
                 cardLayout {
                     VStack(alignment: .leading, spacing: 4) {
                         timerLayout {
@@ -182,7 +186,7 @@ struct TaskListView: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         }
-                        Button { detailTask = task } label: {
+                        Button { openDetails(task) } label: {
                             Text(task.title)
                                 .journalFont(.taskName)
                                 .foregroundStyle(JournalTheme.ink)
@@ -195,15 +199,12 @@ struct TaskListView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                    HStack(spacing: 4) {
-                        currentTaskAction(isRunning ? "暂停" : "继续", symbol: isRunning ? "pause.fill" : "play.fill") {
-                            if isRunning { perform { try TaskService(context: context).pause(task) } }
-                            else { start(task) }
-                        }
-                        .accessibilityIdentifier("current-task-playback")
-                        currentTaskAction("完成任务", symbol: "checkmark") { complete(task) }
+                    currentTaskAction(isRunning ? "暂停" : "继续", symbol: isRunning ? "pause.fill" : "play.fill") {
+                        revealedTaskID = nil
+                        if isRunning { perform { try TaskService(context: context).pause(task) } }
+                        else { start(task) }
                     }
-                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityIdentifier("current-task-playback")
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -213,6 +214,30 @@ struct TaskListView: View {
 
             currentTaskKitten(state)
         }
+    }
+
+    @ViewBuilder
+    private func taskCard<Content: View>(
+        for task: TaskRecord,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        if task.status == .running || task.status == .paused {
+            SwipeCompletionCard(
+                isRevealed: Binding(
+                    get: { revealedTaskID == task.id },
+                    set: { revealedTaskID = $0 ? task.id : nil }
+                ),
+                complete: { complete(task) },
+                content: content()
+            )
+        } else {
+            JournalCard(content: content)
+        }
+    }
+
+    private func openDetails(_ task: TaskRecord) {
+        revealedTaskID = nil
+        detailTask = task
     }
 
     private func currentTaskKitten(_ state: CurrentTaskAppearance) -> some View {
@@ -276,18 +301,135 @@ struct TaskListView: View {
     }
 
     private func start(_ task: TaskRecord) {
+        revealedTaskID = nil
         if running != nil { pendingStart = task }
         else { perform { try TaskService(context: context).start(task) } }
     }
 
     private func complete(_ task: TaskRecord) {
         do {
-            if try TaskService(context: context).complete(task) { reviewTask = task }
+            if try TaskService(context: context).complete(task) {
+                revealedTaskID = nil
+                reviewTask = task
+            }
         } catch { errorMessage = error.localizedDescription }
     }
 
     private func perform(_ operation: () throws -> Void) {
         do { try operation() } catch { errorMessage = error.localizedDescription }
+    }
+}
+
+private struct SwipeCompletionCard<Content: View>: View {
+    @Binding var isRevealed: Bool
+    let complete: () -> Void
+    let content: Content
+
+    @ScaledMetric(relativeTo: .headline) private var actionWidth: CGFloat = 84
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var panOffset: CGFloat = 0
+    @GestureState private var legacyDragOffset: CGFloat = 0
+
+    private var dragOffset: CGFloat { panOffset + legacyDragOffset }
+
+    private var restingOffset: CGFloat { isRevealed ? -actionWidth : 0 }
+    private var offset: CGFloat { min(0, max(-actionWidth, restingOffset + dragOffset)) }
+
+    var body: some View {
+        if #available(iOS 18, *) {
+            card.gesture(HorizontalCardPan { state, translation in
+                switch state {
+                case .began, .changed:
+                    panOffset = translation
+                case .ended:
+                    settle(translation)
+                    panOffset = 0
+                default:
+                    panOffset = 0
+                }
+            })
+        } else {
+            card.simultaneousGesture(legacySwipe)
+        }
+    }
+
+    private var card: some View {
+        content
+            .background(JournalTheme.surface)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .contain)
+            .accessibilityAction(named: Text(isRevealed ? "收起完成按钮" : "显示完成按钮")) {
+                isRevealed.toggle()
+            }
+            .padding(.trailing, -offset)
+            .background(alignment: .trailing) {
+                Button(action: complete) {
+                    Text("完成")
+                        .journalFont(.sectionTitle)
+                        .foregroundStyle(JournalTheme.ink)
+                        .frame(width: actionWidth)
+                        .frame(maxHeight: .infinity)
+                        .background(JournalTheme.softAccent)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("swipe-complete-task")
+                .accessibilityHidden(!isRevealed)
+                .allowsHitTesting(isRevealed)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .animation(reduceMotion || dragOffset != 0 ? nil : .easeOut(duration: 0.18), value: offset)
+    }
+
+    private var legacySwipe: some Gesture {
+        DragGesture(minimumDistance: 20)
+            .updating($legacyDragOffset) { value, offset, _ in
+                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                offset = value.translation.width
+            }
+            .onEnded { value in
+                let translation = value.translation
+                guard abs(translation.width) > abs(translation.height) else { return }
+                settle(translation.width)
+            }
+    }
+
+    private func settle(_ translation: CGFloat) {
+        guard abs(translation) >= actionWidth / 3 else { return }
+        isRevealed = translation < 0
+    }
+}
+
+@available(iOS 18, *)
+private struct HorizontalCardPan: UIGestureRecognizerRepresentable {
+    let handle: (UIGestureRecognizer.State, CGFloat) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        handle(recognizer.state, recognizer.translation(in: recognizer.view).x)
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+            let velocity = pan.velocity(in: pan.view)
+            return abs(velocity.x) > abs(velocity.y)
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+        ) -> Bool {
+            other is UIPanGestureRecognizer
+        }
     }
 }
 
