@@ -247,13 +247,32 @@ final class TimeJournalUITests: XCTestCase {
         let reviewTab = app.tabBars.buttons["复盘"]
         XCTAssertTrue(reviewTab.waitForExistence(timeout: 5))
         reviewTab.tap()
-        XCTAssertTrue(app.staticTexts["实际时间线"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["当天完成的任务"].exists)
-        capture("mint-daily-review", app: app)
+        let heading = app.navigationBars.staticTexts.matching(identifier: "复盘").firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        XCTAssertEqual(heading.frame.midX, app.frame.midX, accuracy: 5)
+        XCTAssertTrue(app.staticTexts["整体执行情况"].exists)
+        XCTAssertTrue(app.staticTexts["任务完成情况"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["dailyDistributionChart"].exists)
+        XCTAssertFalse(app.buttons["今日时间线"].exists)
+        capture("review21-daily", app: app)
+        app.buttons["任务完成情况"].tap()
+        XCTAssertTrue(app.buttons["已完成 1"].waitForExistence(timeout: 5))
+        app.buttons["未完成 0"].tap()
+        XCTAssertTrue(app.staticTexts["这段时间没有未完成任务"].waitForExistence(timeout: 5))
+        app.buttons["已完成 1"].tap()
+        app.buttons["关闭"].tap()
         app.segmentedControls.buttons["周"].tap()
-        XCTAssertTrue(app.staticTexts["本周已完成 1 项任务"].waitForExistence(timeout: 5))
-        capture("mint-weekly-review", app: app)
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "有标签的复盘样本 1／1")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["任务分析"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["本周累计完成"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["weeklyTaskChart"].exists)
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts["时间分析"].exists)
+        XCTAssertTrue(app.staticTexts["weeklyInvestment"].exists)
+        capture("review21-weekly", app: app)
+        app.segmentedControls.buttons["今天"].tap()
+        app.buttons["任务偏差明细"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "比预想简单")).firstMatch.waitForExistence(timeout: 5))
+
     }
 
     @MainActor func testSkipThenFillFromDailyAndOpenOriginalSession() throws {
@@ -279,12 +298,11 @@ final class TimeJournalUITests: XCTestCase {
         let reviewTab = app.tabBars.buttons["复盘"]
         XCTAssertTrue(reviewTab.waitForExistence(timeout: 5))
         reviewTab.tap()
-        let originalSession = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "day-session-")).firstMatch
-        XCTAssertTrue(originalSession.waitForExistence(timeout: 5))
-        originalSession.tap()
-        XCTAssertTrue(app.navigationBars["修正工作时段"].waitForExistence(timeout: 5))
-        capture("mint-session-editor", app: app)
-        app.buttons["关闭"].tap()
+        app.buttons["任务偏差明细"].tap()
+        app.buttons["任务详情"].tap()
+        XCTAssertTrue(app.navigationBars["任务详情"].waitForExistence(timeout: 5))
+        capture("review21-task-detail", app: app)
+        app.navigationBars["任务详情"].buttons["关闭"].tap()
 
         let fillReason = app.buttons["补充原因"]
         XCTAssertTrue(fillReason.waitForExistence(timeout: 5))
@@ -293,7 +311,7 @@ final class TimeJournalUITests: XCTestCase {
         app.buttons["比预想简单"].tap()
         XCTAssertTrue(app.staticTexts["已保存"].waitForExistence(timeout: 5))
         app.buttons["完成"].tap()
-        XCTAssertTrue(app.staticTexts["已记录复盘"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "比预想简单")).firstMatch.waitForExistence(timeout: 5))
     }
 
     @MainActor func testNoteIsSavedWhenClosingCompletionPanel() throws {
@@ -320,7 +338,8 @@ final class TimeJournalUITests: XCTestCase {
         note.typeText("只写备注也应保存")
         app.buttons["closeReview"].tap()
         app.tabBars.buttons["复盘"].tap()
-        app.buttons["查看复盘"].tap()
+        app.buttons["任务偏差明细"].tap()
+        app.buttons["修改原因"].tap()
         XCTAssertTrue(app.textViews["复盘备注"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.textViews["复盘备注"].value as? String == "只写备注也应保存")
         XCTAssertTrue(app.staticTexts["已保存"].exists)
@@ -447,10 +466,82 @@ final class TimeJournalUITests: XCTestCase {
         app.launch()
         try app.performAccessibilityAudit()
         app.tabBars.buttons["复盘"].tap()
-        XCTAssertTrue(app.staticTexts["实际时间线"].waitForExistence(timeout: 5))
-        // Inspect the lower empty state fully in the viewport, above the tab bar.
-        app.swipeUp()
+        XCTAssertTrue(app.staticTexts["暂无工作时段"].waitForExistence(timeout: 5))
         capture("mint-empty-review-accessibility", app: app)
         try app.performAccessibilityAudit()
     }
+    @MainActor func testReview21EmptyWeekAndNavigation() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--timejournal-ui-test", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["复盘"].waitForExistence(timeout: 10))
+        let tabFrame = app.tabBars.firstMatch.frame
+        app.tabBars.buttons["复盘"].tap()
+        XCTAssertTrue(app.staticTexts["暂无工作时段"].waitForExistence(timeout: 5))
+        app.segmentedControls.buttons["周"].tap()
+        XCTAssertTrue(app.staticTexts["任务分析"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["本周暂无任务记录"].exists)
+        XCTAssertFalse(app.staticTexts["本周累计完成"].exists)
+        XCTAssertFalse(app.staticTexts["本周未完成"].exists)
+        capture("review21-large-empty", app: app)
+        app.buttons["上一周"].tap()
+        XCTAssertTrue(app.staticTexts["本周暂无任务记录"].exists)
+        app.buttons["下一周"].tap()
+        app.segmentedControls.buttons["今天"].tap()
+        XCTAssertTrue(app.buttons["任务偏差明细"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["任务"].tap()
+        XCTAssertTrue(app.buttons["新建任务"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.tabBars.firstMatch.frame, tabFrame)
+    }
+
+    @MainActor func testWeeklyChartHasPassiveBarsAndNodeTooltips() throws {
+        let app = taskForContrastAudit(paused: false)
+        app.buttons["开始"].tap()
+        revealCompletion(on: app.buttons["current-task-title"], in: app).tap()
+        XCTAssertTrue(app.buttons["跳过"].waitForExistence(timeout: 5))
+        app.buttons["跳过"].tap()
+        app.tabBars.buttons["复盘"].tap()
+        app.segmentedControls.buttons["周"].tap()
+        XCTAssertTrue(app.staticTexts["任务分析"].waitForExistence(timeout: 5))
+        let tooltip = app.descendants(matching: .any)["weeklyTimeTooltip"]
+        XCTAssertFalse(tooltip.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["weeklyTimeReading"].exists)
+        let bars = app.descendants(matching: .any)["weeklyTaskChart"]
+        XCTAssertTrue(bars.exists)
+        bars.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
+        XCTAssertFalse(tooltip.exists)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "已完成任务实际耗时")).firstMatch.exists)
+
+        app.swipeUp()
+        let weekday = Calendar.current.component(.weekday, from: .now)
+        let durationNode = app.buttons["weekly-node-duration-\(weekday)"]
+        XCTAssertTrue(durationNode.waitForExistence(timeout: 5))
+        durationNode.tap()
+        XCTAssertTrue(tooltip.waitForExistence(timeout: 5))
+        let currentReading = tooltip.label
+        XCTAssertTrue(currentReading.contains("总时长"))
+        XCTAssertTrue(currentReading.contains("整体时间偏差率"))
+        XCTAssertLessThan(tooltip.frame.maxY, durationNode.frame.midY)
+        XCTAssertGreaterThanOrEqual(tooltip.frame.minX, app.frame.minX)
+        XCTAssertLessThanOrEqual(tooltip.frame.maxX, app.frame.maxX)
+        capture("weekly-tooltip-current", app: app)
+
+        let mondayNode = app.buttons["weekly-node-duration-2"]
+        mondayNode.tap()
+        XCTAssertTrue(tooltip.exists)
+        if weekday != 2 {
+            XCTAssertNotEqual(tooltip.label, currentReading)
+            XCTAssertTrue(tooltip.label.contains("0 分钟"))
+        }
+        let rateNode = app.buttons["weekly-node-rate-\(weekday)"]
+        rateNode.tap()
+        XCTAssertEqual(tooltip.label, currentReading)
+        capture("weekly-tooltip-rate", app: app)
+        app.buttons["上一周"].tap()
+        XCTAssertFalse(tooltip.exists)
+        app.segmentedControls.buttons["今天"].tap()
+        XCTAssertTrue(app.staticTexts["整体执行情况"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["任务完成情况"].exists)
+    }
+
 }

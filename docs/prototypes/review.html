@@ -1,0 +1,1815 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>工时手记 2.0 · 复盘原型</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #2b3951;
+        --muted: #657087;
+        --accent: #7c5cff;
+        --link: #6244cd;
+        --soft: #eee7ff;
+        --line: #eeeaf4;
+        --surface: #fff;
+        font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: var(--ink);
+        background: #eeedf3;
+        font-synthesis: none;
+        line-height: 1.35;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      button,
+      input {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+        color: inherit;
+        border: 0;
+        background: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #9682ed;
+        outline-offset: 3px;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      button {
+        min-height: 44px;
+      }
+      button,
+      a {
+        touch-action: manipulation;
+      }
+      .app {
+        max-width: 430px;
+        min-height: 100dvh;
+        margin: auto;
+        background: linear-gradient(#f1ebff, #f7f4ff 55%, #fafafe);
+        position: relative;
+        padding-bottom: 86px;
+      }
+      .nav {
+        height: 62px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 20px;
+      }
+      .nav h1 {
+        font-size: 20px;
+        font-weight: 650;
+        letter-spacing: 1px;
+      }
+      .period {
+        position: absolute;
+        right: 18px;
+        display: flex;
+        padding: 3px;
+        background: #e8e0f8;
+        border-radius: 12px;
+        gap: 2px;
+      }
+      .period button {
+        min-height: 34px;
+        padding: 0 11px;
+        font-size: 13px;
+        color: #635a78;
+        border-radius: 9px;
+      }
+      .period button[aria-selected="true"] {
+        background: white;
+        color: var(--ink);
+        box-shadow: 0 1px 4px #36285012;
+      }
+      .datebar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px 2px;
+        gap: 8px;
+      }
+      .datebar button {
+        color: var(--link);
+        width: 36px;
+        font-size: 21px;
+      }
+      .datebar span {
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .datebar .back-today {
+        font-size: 12px;
+        width: auto;
+      }
+      .content {
+        padding: 0 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .card {
+        background: white;
+        border-radius: 20px;
+        padding: 4px 17px 16px;
+        box-shadow: 0 3px 14px #543b7603;
+      }
+      .cardhead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 40px;
+      }
+      .cardhead h2 {
+        font-size: 16px;
+        font-weight: 650;
+      }
+      .link {
+        color: var(--link);
+        font-size: 12px;
+        font-weight: 500;
+        padding: 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px 16px;
+      }
+      .metric {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .metric dt {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .metric dd {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 650;
+        letter-spacing: -0.4px;
+        font-variant-numeric: tabular-nums;
+      }
+      .metric dd small {
+        font-size: 11px;
+        font-weight: 450;
+        letter-spacing: 0;
+        margin-left: 3px;
+      }
+      dl {
+        margin: 0;
+      }
+      .footnote {
+        font-size: 10px;
+        line-height: 1.6;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .completion {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 12px;
+      }
+      .completion .metric + .metric {
+        border-left: 1px solid var(--line);
+        padding-left: 16px;
+      }
+      .progress {
+        height: 4px;
+        background: #f1edf9;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-top: 14px;
+      }
+      .progress span {
+        display: block;
+        height: 100%;
+        background: #a48cf6;
+        border-radius: 4px;
+      }
+      .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+      .chart-header .hint {
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .selected-name {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        min-height: 20px;
+      }
+      .dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 3px;
+        flex: none;
+      }
+      .selection {
+        padding: 7px 10px;
+        background: #f8f6fc;
+        border-radius: 11px;
+        margin-bottom: 10px;
+        min-height: 58px;
+      }
+      .selection .numbers {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        margin-top: 5px;
+      }
+      .selection .metric dt {
+        font-size: 10px;
+      }
+      .selection .metric dd {
+        font-size: 14px;
+      }
+      .plot {
+        height: 94px;
+        flex: none;
+        position: relative;
+        margin: 0 5px 0 29px;
+        border-bottom: 1px solid #ddd7e9;
+      }
+      .axis-unit {
+        position: absolute;
+        left: -28px;
+        top: -12px;
+        font-size: 9px;
+        color: var(--muted);
+      }
+      .gridline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: #f1edf6;
+      }
+      .gridline span {
+        position: absolute;
+        left: -26px;
+        top: -5px;
+        font-size: 9px;
+        color: var(--muted);
+        width: 20px;
+        text-align: right;
+      }
+      .bars {
+        position: absolute;
+        inset: 0 0 0 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-around;
+        gap: 6px;
+      }
+      .bar-hit {
+        height: 100%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        flex: 1;
+        position: relative;
+        padding: 0 6px;
+        min-width: 25px;
+      }
+      .bar {
+        width: 100%;
+        max-width: 24px;
+        height: var(--height);
+        background: var(--color);
+        border-radius: 5px 5px 0 0;
+        position: relative;
+        opacity: 0.55;
+        transition:
+          opacity 0.2s,
+          height 0.25s;
+      }
+      .bar-hit[aria-pressed="true"] .bar {
+        opacity: 1;
+      }
+      .bar-hit[aria-pressed="true"] .bar:before {
+        content: attr(data-value);
+        position: absolute;
+        top: -18px;
+        width: 50px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--ink);
+        text-align: center;
+      }
+      .x-axis {
+        line-height: 13px;
+        display: flex;
+        justify-content: space-around;
+        margin: 7px 5px 0 29px;
+        font-size: 9px;
+        color: var(--muted);
+      }
+      .axis-caption {
+        text-align: right;
+        font-size: 9px;
+        color: var(--muted);
+        margin: 2px 4px 0;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1px 10px;
+        margin-top: 5px;
+      }
+      .legend button {
+        font-size: 10px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 23px;
+        padding: 0;
+      }
+      .legend button[aria-pressed="true"] {
+        font-weight: 650;
+        color: var(--ink);
+      }
+      .legend button[aria-pressed="false"] {
+        color: var(--muted);
+      }
+      .bottom {
+        position: fixed;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(100%, 430px);
+        background: #ffffffeb;
+        backdrop-filter: blur(12px);
+        padding: 8px 45px max(12px, env(safe-area-inset-bottom));
+        display: flex;
+        justify-content: space-around;
+        border-top: 1px solid #eeeaf4;
+        z-index: 2;
+      }
+      .bottom button {
+        width: 95px;
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        font-size: 10px;
+        color: var(--muted);
+        padding: 6px;
+        border-radius: 14px;
+      }
+      .bottom .active {
+        color: var(--link);
+        background: var(--soft);
+      }
+      .nav-icon {
+        font-size: 20px;
+        line-height: 22px;
+      }
+      .demo-note {
+        text-align: center;
+        font-size: 10px;
+        color: var(--muted);
+        margin: 14px 0 0;
+      }
+      .empty {
+        text-align: center;
+        padding: 36px 16px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.8;
+      }
+      .empty strong {
+        display: block;
+        color: var(--ink);
+        font-size: 15px;
+        font-weight: 550;
+        margin-bottom: 5px;
+      }
+      dialog {
+        padding: 0;
+        border: 0;
+        border-radius: 24px 24px 0 0;
+        position: fixed;
+        inset: auto 0 0;
+        width: min(100%, 430px);
+        max-width: 430px;
+        margin: 0 auto;
+        max-height: 91dvh;
+        color: var(--ink);
+        background: #f7f4ff;
+        overflow: hidden;
+        box-shadow: 0 -8px 50px #33245316;
+      }
+      dialog::backdrop {
+        background: #25203255;
+        backdrop-filter: blur(3px);
+      }
+      .modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 19px 3px;
+        background: #f7f4ff;
+      }
+      .modal-head h2 {
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .close {
+        color: var(--link);
+        font-size: 13px;
+      }
+      .handle {
+        height: 4px;
+        width: 34px;
+        background: #d7d0e4;
+        border-radius: 8px;
+        margin: 9px auto 0;
+      }
+      .modal-scroll {
+        overflow: auto;
+        max-height: calc(91dvh - 72px);
+        padding: 0 17px 26px;
+        overscroll-behavior: contain;
+      }
+      .scope {
+        font-size: 11px;
+        color: var(--muted);
+        line-height: 1.65;
+        padding: 6px 2px 14px;
+      }
+      .deviation-row {
+        padding: 17px 17px 12px;
+        background: white;
+        border-radius: 16px;
+        margin-bottom: 10px;
+      }
+      .delta {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+      .delta strong {
+        font-size: 27px;
+        font-weight: 720;
+        letter-spacing: -1px;
+        font-variant-numeric: tabular-nums;
+      }
+      .delta .rate {
+        font-size: 13px;
+        font-weight: 650;
+        color: #695a88;
+      }
+      .task-title {
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 1.6;
+      }
+      .comparison {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .reason {
+        font-size: 12px;
+        color: #5f5376;
+        line-height: 1.7;
+        margin-top: 10px;
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+      }
+      .reason-label {
+        color: var(--muted);
+        font-size: 11px;
+        flex: none;
+      }
+      .add-reason {
+        color: var(--link);
+        font-size: 12px;
+        background: #f3eeff;
+        border-radius: 8px;
+        padding: 0 10px;
+        min-height: 34px;
+        margin-top: 10px;
+      }
+      .reason-and-detail {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 10px;
+      }
+      .reason-block {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .reason-block .reason,
+      .reason-block .add-reason {
+        margin-top: 0;
+      }
+      .task-detail-link {
+        flex: none;
+        min-height: 44px;
+        color: var(--muted);
+        font-size: 11px;
+        padding: 0;
+        white-space: nowrap;
+      }
+      .reason-editor {
+        border-top: 1px solid var(--line);
+        margin-top: 12px;
+        padding-top: 11px;
+      }
+      .reason-editor p {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 9px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+      .chip {
+        border: 1px solid #e5dff1;
+        border-radius: 8px;
+        padding: 7px 9px;
+        font-size: 11px;
+        min-height: 35px;
+        text-align: left;
+      }
+      .chip[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--soft);
+        color: var(--link);
+      }
+      .editor-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 16px;
+        margin-top: 10px;
+      }
+      .primary {
+        background: var(--accent);
+        border-radius: 9px;
+        color: white;
+        padding: 0 16px;
+        font-size: 12px;
+        min-height: 36px;
+      }
+      .secondary {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .detail-tabs {
+        display: flex;
+        gap: 22px;
+        padding: 0 2px;
+        border-bottom: 1px solid #e3dced;
+        margin-bottom: 15px;
+        position: sticky;
+        top: 0;
+        background: #f7f4ff;
+        z-index: 1;
+      }
+      .detail-tabs button {
+        border-bottom: 2px solid transparent;
+        font-size: 15px;
+        padding: 0 3px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .detail-tabs button small {
+        font-size: 11px;
+        min-width: 18px;
+        padding: 2px 5px;
+        background: #eae5f1;
+        border-radius: 5px;
+      }
+      .detail-tabs button[aria-selected="true"] {
+        color: var(--link);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      .detail-tabs button[aria-selected="true"] small {
+        background: var(--soft);
+        font-weight: 500;
+      }
+      .task-row {
+        width: 100%;
+        padding: 15px 14px;
+        background: white;
+        border-radius: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 9px;
+        text-align: left;
+      }
+      .task-row h3 {
+        font-size: 14px;
+        font-weight: 450;
+        line-height: 1.5;
+      }
+      .task-row p {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 5px;
+        line-height: 1.5;
+      }
+      .chevron {
+        color: #92859f;
+        font-size: 17px;
+      }
+      .detail-data {
+        background: white;
+        border-radius: 15px;
+        padding: 0 15px;
+        margin-top: 14px;
+      }
+      .data-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+      }
+      .data-row:last-child {
+        border: 0;
+      }
+      .data-row dt {
+        color: var(--muted);
+      }
+      .data-row dd {
+        margin: 0;
+        text-align: right;
+      }
+      .detail-section-title {
+        font-size: 13px;
+        font-weight: 600;
+        margin: 20px 2px 10px;
+      }
+      .back {
+        font-size: 13px;
+        color: var(--link);
+        margin-left: -6px;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip: rect(0, 0, 0, 0);
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .toast {
+        position: fixed;
+        bottom: 92px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #2b3951;
+        color: white;
+        padding: 10px 16px;
+        border-radius: 11px;
+        font-size: 12px;
+        z-index: 10;
+      }
+      .hidden {
+        display: none !important;
+      }
+      @media (min-width: 600px) {
+        body {
+          padding: 24px 0;
+        }
+        .app {
+          border-radius: 28px;
+          box-shadow: 0 16px 70px #46395718;
+          min-height: calc(100dvh - 48px);
+          overflow: hidden;
+        }
+        .bottom {
+          bottom: 24px;
+          border-radius: 0 0 28px 28px;
+        }
+        dialog {
+          bottom: 24px;
+          border-radius: 24px;
+          max-height: calc(100dvh - 72px);
+        }
+        .modal-scroll {
+          max-height: calc(100dvh - 150px);
+        }
+      }
+      @media (max-width: 360px) {
+        .content {
+          padding: 0 12px;
+        }
+        .card {
+          padding-left: 13px;
+          padding-right: 13px;
+        }
+        .period {
+          right: 12px;
+        }
+        .period button {
+          padding: 0 8px;
+        }
+        .cardhead h2 {
+          font-size: 15px;
+        }
+        .metric dd {
+          font-size: 17px;
+        }
+        .chart-header .hint {
+          font-size: 9px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          scroll-behavior: auto !important;
+        }
+      }
+
+      .content {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .week-card {
+        min-width: 0;
+        padding-bottom: 14px;
+      }
+      .week-subtitle {
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .week-summary {
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        padding: 3px 0 13px;
+      }
+      .week-caption {
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 5px;
+      }
+      .week-total {
+        font-size: 30px;
+        font-weight: 650;
+        letter-spacing: -1px;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+      }
+      .week-total small {
+        font-size: 11px;
+        font-weight: 400;
+        letter-spacing: 0;
+        margin-left: 5px;
+      }
+      .line-selection {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        background: #f8f6fc;
+        border-radius: 10px;
+        font-size: 11px;
+        margin-bottom: 10px;
+      }
+      .line-selection strong {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .time-chart {
+        position: relative;
+      }
+      .time-chart svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      .time-chart text {
+        font:
+          9px "PingFang SC",
+          sans-serif;
+        fill: var(--muted);
+      }
+      .point-targets {
+        position: absolute;
+        inset: 0 -3px 0 14px;
+        display: flex;
+      }
+      .point-targets button {
+        flex: 1;
+        min-width: 0;
+        border-radius: 8px;
+      }
+      .point-targets button:focus-visible {
+        outline-offset: -3px;
+      }
+
+      .count-plot {
+        height: 98px;
+        position: relative;
+        margin: 30px 0 0 25px;
+      }
+      .count-columns {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: stretch;
+      }
+      .count-columns button,
+      .count-slot {
+        flex: 1;
+        min-width: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: end;
+        position: relative;
+      }
+      .count-bar {
+        display: block;
+        width: 11px;
+        background: var(--accent);
+        border-radius: 4px 4px 0 0;
+        position: relative;
+      }
+      .count-bar.unfinished {
+        background: rgb(124 92 255 / 40%);
+      }
+      .count-columns button[aria-pressed="true"] .count-bar {
+        outline: 1px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .week-dates {
+        display: flex;
+        margin: 7px 0 0 25px;
+      }
+      .week-dates span {
+        flex: 1;
+        text-align: center;
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .week-dates small {
+        display: block;
+        font-size: 9px;
+        margin-top: 3px;
+      }
+      .week-dates .future {
+        color: #aaa2b4;
+      }
+      .pair-key {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 10px;
+        margin-bottom: 9px;
+      }
+      .pair-key span {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .pair-key i {
+        width: 8px;
+        height: 8px;
+        background: var(--accent);
+        border-radius: 2px;
+      }
+      .pair-key .week-subtitle {
+        margin-left: auto;
+      }
+      .count-pair {
+        container-type: inline-size;
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        gap: 2px;
+        padding: 0 2px;
+      }
+      .count-tooltip {
+        position: absolute;
+        top: -24px;
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        background: var(--ink);
+        color: white;
+        font-size: 9px;
+        padding: 3px 5px;
+        border-radius: 5px;
+        z-index: 1;
+      }
+      .unfinished-key {
+        opacity: 0.4;
+      }
+      .count-selection {
+        padding: 10px 11px;
+        background: #f8f6fc;
+        border-radius: 10px;
+        font-size: 11px;
+      }
+      .count-selection > div {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .count-selection strong {
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .count-selection p {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .count-bar.completed {
+        transform: translateX(calc((50cqw - 10px) / 4));
+      }
+      .count-bar.unfinished {
+        transform: translateX(calc((10px - 50cqw) / 4));
+      }
+      .time-key {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        font-size: 10px;
+        color: var(--muted);
+        margin-bottom: 10px;
+      }
+      .time-key span {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .time-key i {
+        width: 17px;
+        height: 0;
+      }
+      .solid-key {
+        border-top: 2px solid var(--accent);
+      }
+      .dashed-key {
+        border-top: 2px dashed #b37b3d;
+      }
+      .time-selection {
+        display: block;
+      }
+      .time-readings {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 10px;
+      }
+      .time-readings .metric dd {
+        font-size: 15px;
+      }
+      .time-chart .rate-axis {
+        fill: #99622d;
+      }
+      .time-chart .point-targets {
+        inset: 0 16px 0 7px;
+      }
+      .time-key span:first-child,
+      .time-readings .metric:first-child dt,
+      .time-readings .metric:first-child dd {
+        color: var(--accent);
+      }
+      .time-key span:nth-child(2),
+      .time-readings .metric:nth-child(2) dt,
+      .time-readings .metric:nth-child(2) dd {
+        color: #b37b3d;
+      }
+      .total-duration small {
+        margin-right: 8px;
+      }
+      .total-duration small:last-child {
+        margin-right: 0;
+      }
+      .task-week-summary {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="nav">
+        <h1 id="pageTitle">复盘</h1>
+        <div class="period" role="tablist" aria-label="复盘周期">
+          <button role="tab" aria-selected="true" data-mode="day">今天</button
+          ><button role="tab" aria-selected="false" data-mode="week">周</button>
+        </div>
+      </header>
+      <div class="datebar">
+        <button id="previous" aria-label="上一天">‹</button
+        ><span id="dateLabel"></span
+        ><button id="next" aria-label="下一天">›</button>
+      </div>
+      <main class="content" id="dashboard"></main>
+      <p class="demo-note">交互原型 · 示例数据</p>
+      <nav class="bottom" aria-label="主导航">
+        <button data-page="tasks">
+          <span class="nav-icon" aria-hidden="true">☑</span>任务</button
+        ><button data-page="review" class="active" aria-current="page">
+          <span class="nav-icon" aria-hidden="true">▥</span>复盘
+        </button>
+      </nav>
+    </div>
+    <dialog id="sheet" aria-labelledby="sheetTitle">
+      <div class="handle" aria-hidden="true"></div>
+      <header class="modal-head">
+        <h2 id="sheetTitle"></h2>
+        <button class="close" id="closeSheet" aria-label="关闭明细">
+          关闭
+        </button>
+      </header>
+      <div class="modal-scroll" id="sheetBody"></div>
+    </dialog>
+    <div id="toast" class="toast hidden" role="status"></div>
+    <script>
+      const sampleTasks = [
+        {
+          id: "a",
+          title: "完善复盘页方案",
+          date: 19,
+          time: "09:00",
+          estimate: 70,
+          actual: 82,
+          status: "completed",
+          color: "#7c5cff",
+          reasons: [],
+        },
+        {
+          id: "b",
+          title: "核对周统计口径",
+          date: 19,
+          time: "11:00",
+          estimate: 40,
+          actual: 38,
+          status: "completed",
+          color: "#5e9cac",
+          reasons: ["已有经验或资料可以复用"],
+        },
+        {
+          id: "c",
+          title: "整理可用性反馈",
+          date: 19,
+          time: "13:00",
+          estimate: 60,
+          actual: 48,
+          status: "completed",
+          color: "#d7a059",
+          reasons: ["实际完成范围缩小"],
+        },
+        {
+          id: "d",
+          title: "补录工作时段",
+          date: 19,
+          time: "14:00",
+          estimate: 20,
+          actual: 18,
+          status: "completed",
+          color: "#c77e98",
+          reasons: [],
+        },
+        {
+          id: "e",
+          title: "整理发布检查表",
+          date: 19,
+          time: "15:00",
+          estimate: 45,
+          actual: 24,
+          status: "paused",
+          color: "#7d91cc",
+          reasons: [],
+        },
+        {
+          id: "f",
+          title: "补充验收备注",
+          date: 19,
+          time: "17:00",
+          estimate: 25,
+          actual: 0,
+          status: "pending",
+          color: "#849c7c",
+          reasons: [],
+        },
+        {
+          id: "g",
+          title: "项目需求梳理",
+          date: 17,
+          time: "09:00",
+          estimate: 50,
+          actual: 62,
+          status: "completed",
+          color: "#8f82bd",
+          reasons: ["中途新增需求"],
+        },
+        {
+          id: "h",
+          title: "客户访谈纪要",
+          date: 17,
+          time: "14:00",
+          estimate: 45,
+          actual: 34,
+          status: "completed",
+          color: "#8fa767",
+          reasons: ["已有经验或资料可以复用"],
+        },
+        {
+          id: "i",
+          title: "交互原型制作",
+          date: 18,
+          time: "09:00",
+          estimate: 50,
+          actual: 62,
+          status: "completed",
+          color: "#b98662",
+          reasons: ["任务复杂度高于预期"],
+        },
+        {
+          id: "j",
+          title: "整理会议结论",
+          date: 18,
+          time: "14:00",
+          estimate: 45,
+          actual: 34,
+          status: "completed",
+          color: "#599ba0",
+          reasons: ["已有经验或资料可以复用"],
+        },
+        {
+          id: "k",
+          title: "准备周会材料",
+          date: 20,
+          time: "10:00",
+          estimate: 35,
+          actual: 0,
+          status: "pending",
+          color: "#819899",
+          reasons: [],
+        },
+        {
+          id: "l",
+          title: "制定下周计划",
+          date: 21,
+          time: "10:00",
+          estimate: 40,
+          actual: 0,
+          status: "pending",
+          color: "#819899",
+          reasons: [],
+        },
+      ];
+      const state = {
+        mode: location.hash === "#week" ? "week" : "day",
+        day: 19,
+        week: 0,
+        selected: "a",
+        panel: null,
+        tab: "completed",
+        page: "review",
+        editing: null,
+        draft: [],
+        returnPanel: null,
+        timeDay: 19,
+        countDay: 19,
+        countMeasure: "completed",
+      };
+      const dialog = document.querySelector("#sheet");
+      const dashboard = document.querySelector("#dashboard");
+      const sheetBody = document.querySelector("#sheetBody");
+      const escapeHTML = (value) =>
+        String(value).replace(
+          /[&<>"']/g,
+          (char) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[char],
+        );
+      const signed = (value) =>
+        `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("zh-CN", { maximumFractionDigits: 1 })}`;
+      const rate = (task) =>
+        task.status === "completed"
+          ? `${signed(((task.actual - task.estimate) / task.estimate) * 100)}%`
+          : "—";
+      const metric = (title, value, unit = "") =>
+        `<div class="metric"><dt>${title}</dt><dd>${value}${unit ? `<small>${unit}</small>` : ""}</dd></div>`;
+      function periodTasks() {
+        return sampleTasks.filter((task) =>
+          state.mode === "day" ? task.date === state.day : state.week === 0,
+        );
+      }
+      function totals() {
+        const tasks = periodTasks();
+        const completed = tasks.filter((task) => task.status === "completed");
+        const unfinished = tasks.filter((task) => task.status !== "completed");
+        const estimate = completed.reduce(
+          (sum, task) => sum + task.estimate,
+          0,
+        );
+        const actual = completed.reduce((sum, task) => sum + task.actual, 0);
+        const distribution = (state.mode === "day" ? tasks : completed)
+          .filter((task) => task.actual > 0)
+          .sort((a, b) => a.date - b.date || a.time.localeCompare(b.time));
+        return { tasks, completed, unfinished, estimate, actual, distribution };
+      }
+      function render() {
+        const data = totals();
+        const count = data.tasks.length;
+        const completionRate = count
+          ? (data.completed.length / count) * 100
+          : 0;
+        document
+          .querySelectorAll("[data-mode]")
+          .forEach((button) =>
+            button.setAttribute(
+              "aria-selected",
+              button.dataset.mode === state.mode,
+            ),
+          );
+        document.querySelector("#dateLabel").textContent =
+          state.mode === "day"
+            ? `2026年11月${state.day}日 ${["周一", "周二", "周三", "周四", "周五", "周六", "周日"][(state.day - 16 + 7) % 7]}`
+            : state.week === 0
+              ? "11月16日 – 11月22日"
+              : "11月9日 – 11月15日";
+        document.querySelector("#previous").disabled =
+          state.mode === "day" ? state.day <= 16 : state.week <= -1;
+        document.querySelector("#next").disabled =
+          state.mode === "day" ? state.day >= 19 : state.week >= 0;
+        document
+          .querySelector("#previous")
+          .setAttribute(
+            "aria-label",
+            state.mode === "day" ? "上一天" : "上一周",
+          );
+        document
+          .querySelector("#next")
+          .setAttribute(
+            "aria-label",
+            state.mode === "day" ? "下一天" : "下一周",
+          );
+        if (state.mode === "week" && state.page === "review") {
+          renderWeek();
+          return;
+        }
+        const deviation = data.actual - data.estimate;
+        dashboard.innerHTML = `
+    <section class="card"><div class="cardhead"><h2>整体执行情况</h2><button class="link" data-open="deviation">任务偏差明细</button></div>
+      <dl class="grid">${metric("预计耗时", data.estimate, "分钟")}${metric("实际耗时", data.actual, "分钟")}${metric("时间偏差", data.completed.length ? signed(deviation) : "—", data.completed.length ? "分钟" : "")}${metric("偏差率", data.estimate ? signed((deviation / data.estimate) * 100) + "%" : "—")}</dl>
+      <p class="footnote">样本 ${data.completed.length} 项 · 按完成时间统计完整任务工时</p></section>
+    <section class="card"><div class="cardhead"><h2>任务完成情况</h2><button class="link" data-open="completion" aria-label="查看任务完成详情">详情</button></div>
+      <dl class="completion">${metric("已完成", data.completed.length, "项")}${metric("未完成", data.unfinished.length, "项")}${metric("完成率", count ? completionRate.toFixed(0) + "%" : "—")}</dl><div class="progress" aria-hidden="true"><span style="width:${completionRate}%"></span></div></section>
+    <section class="card"><div class="cardhead"><h2>各任务时间分布</h2></div><div id="distribution"></div></section>`;
+        renderChart();
+        if (state.page === "tasks") renderTasksPage();
+      }
+      function renderChart() {
+        const host = document.querySelector("#distribution");
+        if (!host) return;
+        const { distribution } = totals();
+        if (!distribution.length) {
+          host.innerHTML =
+            '<div class="empty"><strong>这段时间还没有工作记录</strong>开始任务并记录工时后，可在这里查看时间分布。</div>';
+          return;
+        }
+        if (!distribution.some((task) => task.id === state.selected))
+          state.selected = distribution[0].id;
+        const selected = distribution.find(
+          (task) => task.id === state.selected,
+        );
+        const max = Math.max(
+          60,
+          Math.ceil(Math.max(...distribution.map((task) => task.actual)) / 30) *
+            30,
+        );
+        const ticks = [max, (max / 3) * 2, max / 3];
+        host.innerHTML = `<div class="chart-header"><p class="selected-name"><span class="dot" style="background:${selected.color}"></span>${escapeHTML(selected.title)}</p><span class="hint">点击柱形查看</span></div>
+    <div class="selection" aria-live="polite"><dl class="numbers">${metric("预计时长", selected.estimate, "分钟")}${metric(selected.status === "completed" ? "实际时长" : "已投入", selected.actual, "分钟")}${metric("偏差率", rate(selected))}</dl>${selected.status !== "completed" ? '<p class="footnote">任务尚未完成，偏差率在完成后计算。</p>' : ""}</div>
+    <div class="plot"><span class="axis-unit">分钟</span>${ticks.map((value) => `<div class="gridline" style="bottom:${(value / max) * 100}%"><span>${value}</span></div>`).join("")}<div class="gridline" style="bottom:0"><span>0</span></div>
+      <div class="bars">${distribution.map((task) => `<button class="bar-hit" data-select="${task.id}" aria-label="${escapeHTML(task.title)}，${task.actual}分钟，${task.time}" aria-pressed="${task.id === state.selected}"><span class="bar" data-value="${task.actual} 分钟" style="--height:${(task.actual / max) * 100}%;--color:${task.color}"></span></button>`).join("")}</div></div>
+    <div class="x-axis" aria-hidden="true">${distribution.map((task) => `<span>${state.mode === "week" ? "11/" + task.date : task.time}</span>`).join("")}</div><p class="axis-caption">${state.mode === "week" ? "发生日期" : "任务开始时间"}</p>
+    <div class="legend" aria-label="任务图例">${distribution.map((task) => `<button data-select="${task.id}" aria-pressed="${task.id === state.selected}"><span class="dot" style="background:${task.color}"></span>${escapeHTML(task.title)}</button>`).join("")}</div>`;
+      }
+      function renderWeek() {
+        const days = weekDays();
+        const completed = days.reduce(
+          (sum, day) => sum + day.completed.length,
+          0,
+        );
+        const unfinished = days.reduce(
+          (sum, day) => sum + day.unfinished.length,
+          0,
+        );
+        dashboard.innerHTML = `
+          <section class="card week-card">
+            <div class="cardhead"><h2>任务分析</h2></div>
+            <div class="week-summary task-week-summary">
+              ${completed > 0 ? `<div><p class="week-caption">本周累计完成</p><p class="week-total">${completed}<small>项</small></p></div>` : ""}
+              ${unfinished > 0 ? `<div><p class="week-caption">本周未完成</p><p class="week-total">${unfinished}<small>项</small></p></div>` : ""}
+            </div>
+            ${completionTrend(days)}
+          </section>
+          ${timeAnalysis(days)}`;
+      }
+
+      function completionTrend(days) {
+        const max = Math.max(
+          2,
+          ...days.map((day) =>
+            Math.max(day.unfinished.length, day.completed.length),
+          ),
+        );
+        if (!days.some((day) => day.date === state.countDay))
+          state.countDay = days[0].date;
+        const selected = days.find((day) => day.date === state.countDay);
+        const accumulated = days
+          .filter((day) => day.date <= selected.date)
+          .reduce((sum, day) => sum + day.completed.length, 0);
+        if (selected[state.countMeasure].length === 0) {
+          state.countMeasure =
+            selected.completed.length > 0 ? "completed" : "unfinished";
+        }
+        const measure = state.countMeasure;
+        const hasSelectedData =
+          selected.unfinished.length + selected.completed.length > 0;
+        const countSummary = [];
+        if (selected.completed.length > 0)
+          countSummary.push(`已完成 ${selected.completed.length} 项`);
+        if (selected.unfinished.length > 0)
+          countSummary.push(`未完成 ${selected.unfinished.length} 项`);
+        if (selected.future) countSummary.push("尚未到来");
+        else if (accumulated > 0)
+          countSummary.push(`截至当日累计完成 ${accumulated} 项`);
+        const selectedMinutes =
+          measure === "unfinished"
+            ? selected.unfinished.reduce((sum, task) => sum + task.actual, 0)
+            : selected.completed.reduce((sum, task) => sum + task.actual, 0);
+        const series = [
+          {
+            key: "completed",
+            title: "已完成",
+            minutesTitle: "已完成任务实际耗时",
+          },
+          {
+            key: "unfinished",
+            title: "未完成",
+            minutesTitle: "未完成任务已投入",
+          },
+        ];
+        return `<div class="pair-key"><span><i></i>已完成数</span><span><i class="unfinished-key"></i>未完成数</span></div>
+          ${
+            hasSelectedData
+              ? `<div class="count-selection" aria-live="polite">
+            <div><span>11月${selected.date}日</span><strong>${measure === "unfinished" ? "未完成任务已投入" : "已完成任务实际耗时"} ${selectedMinutes} 分钟</strong></div>
+            <p>${countSummary.join(" · ")}</p>
+          </div>`
+              : ""
+          }
+          ${days.every((day) => day.tasks.length === 0) ? '<p class="scope">本周暂无任务记录</p>' : ""}
+          <div class="count-plot" aria-label="每日未完成任务数与已完成任务数对比">
+            <span class="axis-unit">项</span>
+            ${[0, max / 2, max].map((value) => `<div class="gridline" style="bottom:${(value / max) * 100}%"><span>${value}</span></div>`).join("")}
+            <div class="count-columns">${days
+              .map(
+                (day) =>
+                  `<div class="count-pair">${series
+                    .map((item) => {
+                      const count =
+                        item.key === "unfinished"
+                          ? day.unfinished.length
+                          : day.completed.length;
+                      if (count === 0)
+                        return '<span class="count-slot" aria-hidden="true"></span>';
+                      const futureCompleted =
+                        day.future && item.key === "completed";
+                      const active =
+                        day.date === selected.date && item.key === measure;
+                      const minutes =
+                        item.key === "unfinished"
+                          ? day.unfinished.reduce(
+                              (sum, task) => sum + task.actual,
+                              0,
+                            )
+                          : day.completed.reduce(
+                              (sum, task) => sum + task.actual,
+                              0,
+                            );
+                      return `<button data-count-day="${day.date}" data-count-measure="${item.key}" ${futureCompleted ? "disabled" : ""} aria-label="11月${day.date}日，${item.title}${futureCompleted ? "尚未到来" : count + "项，" + item.minutesTitle + minutes + "分钟"}" aria-pressed="${active}"><span class="count-bar ${item.key}" style="height:${(count / max) * 100}%">${active ? `<span class="count-tooltip">${minutes} 分钟</span>` : ""}</span></button>`;
+                    })
+                    .join("")}</div>`,
+              )
+              .join("")}</div>
+          </div>
+          <div class="week-dates">${days.map((day) => `<span class="${day.future ? "future" : ""}">周${day.label}<small>11/${day.date}</small></span>`).join("")}</div>
+          <p class="footnote">未完成按计划日期归属，已完成按完成日期归属；柱高表示任务数。</p>`;
+      }
+
+      function weekDays() {
+        const start = state.week === 0 ? 16 : 9;
+        const tasks = state.week === 0 ? sampleTasks : [];
+        return Array.from({ length: 7 }, (_, index) => {
+          const date = start + index;
+          const own = tasks.filter((task) => task.date === date);
+          const future = date > 20;
+          const completed = own.filter((task) => task.status === "completed");
+          const estimatedMinutes = completed.reduce(
+            (sum, task) => sum + task.estimate,
+            0,
+          );
+          const completedMinutes = completed.reduce(
+            (sum, task) => sum + task.actual,
+            0,
+          );
+          return {
+            date,
+            label: ["一", "二", "三", "四", "五", "六", "日"][index],
+            tasks: own,
+            unfinished: own.filter(
+              (task) =>
+                task.status !== "completed" && task.status !== "abandoned",
+            ),
+            completed,
+            deviationRate:
+              !future && estimatedMinutes > 0
+                ? ((completedMinutes - estimatedMinutes) / estimatedMinutes) *
+                  100
+                : null,
+            future,
+            minutes: future
+              ? null
+              : own.reduce((sum, task) => sum + task.actual, 0),
+          };
+        });
+      }
+
+      function timeAnalysis(days) {
+        const observed = days.filter((day) => !day.future);
+        const total = observed.reduce((sum, day) => sum + day.minutes, 0);
+        if (!observed.some((day) => day.date === state.timeDay)) {
+          state.timeDay = observed.reduce(
+            (best, day) => (day.minutes > best.minutes ? day : best),
+            observed[0],
+          ).date;
+        }
+        const selected = days.find((day) => day.date === state.timeDay);
+        const ceiling = Math.max(
+          60,
+          Math.ceil(Math.max(...observed.map((day) => day.minutes)) / 60) * 60,
+        );
+        const rates = observed.filter((day) => day.deviationRate !== null);
+        const rateCeiling = Math.max(
+          10,
+          Math.ceil(
+            Math.max(0, ...rates.map((day) => Math.abs(day.deviationRate))) /
+              10,
+          ) * 10,
+        );
+        const width = 340;
+        const height = 152;
+        const left = 30;
+        const right = 304;
+        const top = 18;
+        const bottom = 118;
+        const x = (index) => left + (index * (right - left)) / 6;
+        const y = (value) => bottom - (value / ceiling) * (bottom - top);
+        const rateY = (value) =>
+          top + ((rateCeiling - value) / (rateCeiling * 2)) * (bottom - top);
+        const points = observed.map((day) => [
+          x(days.indexOf(day)),
+          y(day.minutes),
+        ]);
+        const line = points
+          .map(([px, py], index) => `${index ? "L" : "M"} ${px} ${py}`)
+          .join(" ");
+        const area = `${line} L ${points.at(-1)[0]} ${bottom} L ${left} ${bottom} Z`;
+        let connected = false;
+        const ratePath = observed
+          .map((day) => {
+            if (day.deviationRate === null) {
+              connected = false;
+              return "";
+            }
+            const command = connected ? "L" : "M";
+            connected = true;
+            return `${command} ${x(days.indexOf(day))} ${rateY(day.deviationRate)}`;
+          })
+          .join(" ")
+          .trim();
+        const rateLabel = (value) =>
+          value === null ? "—" : signed(value) + "%";
+        const activeIndex = days.indexOf(selected);
+        return `<section class="card week-card">
+          <div class="cardhead"><h2>时间分析</h2></div>
+          <div class="week-summary"><div><p class="week-caption">本周总投入</p><p class="week-total total-duration">${Math.floor(total / 60)}<small>小时</small>${total % 60}<small>分钟</small></p></div></div>
+          <div class="time-key"><span><i class="solid-key"></i>总时长 · 左轴</span><span><i class="dashed-key"></i>整体时间偏差率 · 右轴</span></div>
+          <div class="line-selection time-selection" aria-live="polite">
+            <span>11月${selected.date}日 · 周${selected.label}</span>
+            <dl class="time-readings">${metric("总时长", selected.minutes, "分钟")}${metric("整体时间偏差率", rateLabel(selected.deviationRate))}</dl>
+            ${selected.deviationRate === null ? '<p class="footnote">当天暂无已完成任务，偏差率暂无数据。</p>' : ""}
+          </div>
+          <div class="time-chart">
+            <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="每日总时长实线与整体时间偏差率虚线，左轴为分钟，右轴为百分比">
+              <defs><linearGradient id="timeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7c5cff" stop-opacity=".14"/><stop offset="100%" stop-color="#7c5cff" stop-opacity="0"/></linearGradient></defs>
+              ${[0, ceiling / 2, ceiling].map((value) => `<line x1="${left}" y1="${y(value)}" x2="${right}" y2="${y(value)}" stroke="#eeeaf4"/><text x="23" y="${y(value) + 3}" text-anchor="end">${value}</text>`).join("")}
+              <text x="1" y="8">分钟</text><text class="rate-axis" x="339" y="8" text-anchor="end">%</text>
+              ${[rateCeiling, 0, -rateCeiling].map((value) => `<text class="rate-axis" x="339" y="${rateY(value) + 3}" text-anchor="end">${signed(value)}%</text>`).join("")}
+              <path d="${area}" fill="url(#timeFill)"/>
+              <path class="duration-line" d="${line}" fill="none" stroke="#7c5cff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="deviation-line" d="${ratePath}" fill="none" stroke="#b37b3d" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round"/>
+              <line x1="${x(activeIndex)}" y1="${top}" x2="${x(activeIndex)}" y2="${bottom}" stroke="#d7cfee"/>
+              ${observed.map((day) => `<circle class="duration-point" cx="${x(days.indexOf(day))}" cy="${y(day.minutes)}" r="${day.date === selected.date ? 4.5 : 3}" fill="#fff" stroke="#7c5cff" stroke-width="2"/>`).join("")}
+              ${rates.map((day) => `<circle class="deviation-point" cx="${x(days.indexOf(day))}" cy="${rateY(day.deviationRate)}" r="${day.date === selected.date ? 4 : 2.5}" fill="#fff" stroke="#b37b3d" stroke-width="1.8"/>`).join("")}
+              ${days.map((day, index) => `<text x="${x(index)}" y="140" text-anchor="middle" fill="${day.future ? "#a39cae" : "#657087"}">${day.date}</text>`).join("")}
+            </svg>
+            <div class="point-targets">${days.map((day) => `<button data-time-day="${day.date}" ${day.future ? "disabled" : ""} aria-label="11月${day.date}日，${day.future ? "尚未到来" : "总时长" + day.minutes + "分钟，整体时间偏差率" + rateLabel(day.deviationRate)}" aria-pressed="${day.date === selected.date}"></button>`).join("")}</div>
+          </div>
+          <p class="footnote">总时长按工作发生日统计。偏差率按当日完成任务的整项工时计算，使用（实际 − 预计）÷ 预计。</p>
+        </section>`;
+      }
+
+      function openPanel(panel) {
+        state.panel = panel;
+        state.editing = null;
+        renderPanel();
+        dialog.showModal();
+        document.body.style.overflow = "hidden";
+      }
+      function closePanel() {
+        dialog.close();
+      }
+      dialog.addEventListener("close", () => {
+        document.body.style.overflow = "";
+        state.panel = null;
+      });
+      document
+        .querySelector("#closeSheet")
+        .addEventListener("click", closePanel);
+      dialog.addEventListener("click", (event) => {
+        if (
+          event.target === dialog &&
+          event.clientY < dialog.getBoundingClientRect().top
+        )
+          closePanel();
+      });
+      function renderPanel() {
+        const { completed, unfinished } = totals();
+        const title = document.querySelector("#sheetTitle");
+        if (state.panel === "deviation") {
+          title.textContent = "任务偏差明细";
+          sheetBody.innerHTML = `<p class="scope">${state.mode === "day" ? "当天" : "本周"}完成 ${completed.length} 项 · 偏差为实际工时减去预计工时<br>原因来自你的记录，可随时补充或修改。</p>${completed.length ? completed.map(deviationRow).join("") : '<div class="empty"><strong>这个周期还没有完成任务</strong>任务完成后，这里会显示整项工时偏差。</div>'}`;
+        } else if (state.panel === "completion") {
+          title.textContent = "任务完成情况";
+          const tasks = state.tab === "completed" ? completed : unfinished;
+          sheetBody.innerHTML = `<div class="detail-tabs" role="tablist" aria-label="任务完成状态"><button role="tab" id="completedTab" data-tab="completed" aria-selected="${state.tab === "completed"}" aria-controls="taskList">已完成 <small>${completed.length}</small></button><button role="tab" id="unfinishedTab" data-tab="unfinished" aria-selected="${state.tab === "unfinished"}" aria-controls="taskList">未完成 <small>${unfinished.length}</small></button></div>
+      <div id="taskList" role="tabpanel" aria-labelledby="${state.tab === "completed" ? "completedTab" : "unfinishedTab"}">${tasks.length ? tasks.map(taskRow).join("") : `<div class="empty"><strong>${state.tab === "completed" ? "还没有已完成任务" : "这段时间没有未完成任务"}</strong>${state.tab === "completed" ? "完成任务后，会在这里汇总。" : completed.length ? "本周期纳入统计的任务均已完成。" : "有计划或实际记录的任务会显示在这里。"}</div>`}</div><p class="scope">${state.tab === "completed" ? "按实际完成日期归属。" : "按计划开始日期归属，无计划开始时使用创建日期；当天有计时的未完成任务也计入。"}已放弃任务排除。</p>`;
+        } else if (state.panel === "task") renderTaskDetail();
+      }
+      function deviationRow(task) {
+        const delta = task.actual - task.estimate;
+        const reason = task.reasons.length
+          ? `<div class="reason"><span class="reason-label">记录原因</span><span>${task.reasons.map(escapeHTML).join("、")}</span></div><button class="link" data-edit="${task.id}" style="min-height:32px">修改原因</button>`
+          : delta !== 0
+            ? `<button class="add-reason" data-edit="${task.id}">＋ 补充原因</button>`
+            : "";
+        return `<article class="deviation-row"><div class="delta"><strong>${signed(delta)} 分钟</strong><span class="rate">${rate(task)}</span></div><h3 class="task-title">${escapeHTML(task.title)}</h3><p class="comparison">预计 ${task.estimate} 分钟 · 实际 ${task.actual} 分钟</p><div class="reason-and-detail"><div class="reason-block">${reason}</div><button class="task-detail-link" data-task="${task.id}">任务详情 ›</button></div>${state.editing === task.id ? reasonEditor(task) : ""}</article>`;
+      }
+      function reasonEditor(task) {
+        const reasons =
+          task.actual > task.estimate
+            ? [
+                "任务复杂度高于预期",
+                "中途新增需求",
+                "返工或错误修正",
+                "遇到技术或知识障碍",
+                "被其他事情打断",
+                "等待他人或外部条件",
+                "其他／不确定",
+              ]
+            : [
+                "比预想简单",
+                "已有经验或资料可以复用",
+                "实际完成范围缩小",
+                "初始时间估计过高",
+                "其他／不确定",
+              ];
+        const choices = [...new Set([...reasons, ...task.reasons])];
+        return `<div class="reason-editor"><p>选择你认为相关的原因，可多选</p><div class="chips">${choices.map((reason) => `<button class="chip" data-reason="${escapeHTML(reason)}" aria-pressed="${state.draft.includes(reason)}">${escapeHTML(reason)}</button>`).join("")}</div><div class="editor-actions"><button class="secondary" data-cancel-reason>取消</button><button class="primary" data-save-reason="${task.id}">保存原因</button></div></div>`;
+      }
+      function taskRow(task) {
+        return `<button class="task-row" data-task="${task.id}"><span><h3>${escapeHTML(task.title)}</h3><p>预计 ${task.estimate} 分钟 · ${task.status === "completed" ? "实际 " + task.actual + " 分钟" : task.status === "paused" ? "已暂停 · 已投入 " + task.actual + " 分钟" : "待开始"}${state.mode === "week" ? " · 11月" + task.date + "日" : ""}</p></span><span class="chevron" aria-hidden="true">›</span></button>`;
+      }
+      function renderTaskDetail() {
+        const task = sampleTasks.find((task) => task.id === state.task);
+        document.querySelector("#sheetTitle").textContent = "任务详情";
+        sheetBody.innerHTML = `<button class="back" data-return>‹ 返回${state.returnPanel === "deviation" ? "偏差明细" : "任务列表"}</button><h3 class="task-title">${escapeHTML(task.title)}</h3><dl class="detail-data">${[
+          [
+            "状态",
+            task.status === "completed"
+              ? "已完成"
+              : task.status === "paused"
+                ? "已暂停"
+                : "待开始",
+          ],
+          ["预计有效工时", task.estimate + " 分钟"],
+          ["实际有效工时", task.actual + " 分钟"],
+          [
+            "工时偏差",
+            task.status === "completed"
+              ? signed(task.actual - task.estimate) + " 分钟"
+              : "完成后计算",
+          ],
+          ["工时偏差率", rate(task)],
+          ["计划开始", "11月" + task.date + "日 " + task.time],
+        ]
+          .map(
+            ([label, value]) =>
+              `<div class="data-row"><dt>${label}</dt><dd>${value}</dd></div>`,
+          )
+          .join(
+            "",
+          )}</dl><h3 class="detail-section-title">记录的原因</h3><p class="scope">${task.reasons.length ? task.reasons.map(escapeHTML).join("、") : "暂无原因，可从任务偏差明细补充。"}</p>`;
+      }
+      function renderTasksPage() {
+        dashboard.innerHTML = `<section><p class="scope">示例任务</p>${periodTasks().map(taskRow).join("")}</section>`;
+      }
+      function notify(text) {
+        const toast = document.querySelector("#toast");
+        toast.textContent = text;
+        toast.classList.remove("hidden");
+        setTimeout(() => toast.classList.add("hidden"), 1800);
+      }
+      document.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        if (button.dataset.mode) {
+          state.mode = button.dataset.mode;
+          state.selected = null;
+          render();
+        }
+        if (button.dataset.countDay) {
+          state.countDay = Number(button.dataset.countDay);
+          state.countMeasure = button.dataset.countMeasure;
+          renderWeek();
+          document
+            .querySelector(
+              `[data-count-day="${state.countDay}"][data-count-measure="${state.countMeasure}"]`,
+            )
+            .focus({ preventScroll: true });
+        }
+        if (button.dataset.timeDay) {
+          state.timeDay = Number(button.dataset.timeDay);
+          render();
+          document
+            .querySelector(`[data-time-day="${state.timeDay}"]`)
+            .focus({ preventScroll: true });
+        }
+        if (button.dataset.select) {
+          state.selected = button.dataset.select;
+          renderChart();
+        }
+        if (button.dataset.open) {
+          state.tab = "completed";
+          openPanel(button.dataset.open);
+        }
+        if (button.dataset.tab) {
+          state.tab = button.dataset.tab;
+          renderPanel();
+          document.querySelector(`[data-tab="${state.tab}"]`).focus();
+        }
+        if (button.dataset.edit) {
+          state.editing = button.dataset.edit;
+          state.draft = [
+            ...sampleTasks.find((task) => task.id === state.editing).reasons,
+          ];
+          renderPanel();
+          document
+            .querySelector(".reason-editor")
+            .scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+        if (button.dataset.reason) {
+          const reason = button.dataset.reason;
+          state.draft = state.draft.includes(reason)
+            ? state.draft.filter((item) => item !== reason)
+            : [...state.draft, reason];
+          button.setAttribute("aria-pressed", state.draft.includes(reason));
+        }
+        if (button.hasAttribute("data-cancel-reason")) {
+          state.editing = null;
+          renderPanel();
+        }
+        if (button.dataset.saveReason) {
+          sampleTasks.find(
+            (task) => task.id === button.dataset.saveReason,
+          ).reasons = [...state.draft];
+          state.editing = null;
+          renderPanel();
+          notify("原因已更新 · 仅在本次原型中生效");
+        }
+        if (button.dataset.task) {
+          state.returnPanel = state.panel || "completion";
+          state.task = button.dataset.task;
+          if (dialog.open) {
+            state.panel = "task";
+            renderPanel();
+            sheetBody.scrollTop = 0;
+          } else openPanel("task");
+        }
+        if (button.hasAttribute("data-return")) {
+          state.panel = state.returnPanel;
+          renderPanel();
+        }
+        if (button.dataset.page) {
+          state.page = button.dataset.page;
+          document.querySelector("#pageTitle").textContent =
+            state.page === "review" ? "复盘" : "任务";
+          document.querySelectorAll("[data-page]").forEach((item) => {
+            item.classList.toggle("active", item.dataset.page === state.page);
+            if (item.dataset.page === state.page)
+              item.setAttribute("aria-current", "page");
+            else item.removeAttribute("aria-current");
+          });
+          render();
+        }
+      });
+      document.querySelector("#previous").addEventListener("click", () => {
+        if (state.mode === "day") state.day--;
+        else state.week--;
+        state.selected = null;
+        render();
+      });
+      document.querySelector("#next").addEventListener("click", () => {
+        if (state.mode === "day") state.day++;
+        else state.week++;
+        state.selected = null;
+        render();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        const tab = event.target.closest('[role="tab"]');
+        if (!tab) return;
+        const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')];
+        const next =
+          tabs[
+            (tabs.indexOf(tab) +
+              (event.key === "ArrowRight" ? 1 : tabs.length - 1)) %
+              tabs.length
+          ];
+        event.preventDefault();
+        next.click();
+        const selector = next.dataset.mode
+          ? `[data-mode="${next.dataset.mode}"]`
+          : `[data-tab="${next.dataset.tab}"]`;
+        document.querySelector(selector).focus();
+      });
+      render();
+    </script>
+  </body>
+</html>

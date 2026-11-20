@@ -72,6 +72,24 @@ public struct WeekSummary {
     public var deviationRate: Double? { estimatedSeconds > 0 ? deviationSeconds / estimatedSeconds : nil }
 }
 
+public struct ReviewDashboardSummary {
+    public struct Allocation: Identifiable {
+        public let id: UUID
+        public let title: String
+        public let seconds: TimeInterval
+    }
+
+    public let comparison: WeekSummary
+    public let unfinished: [TaskRecord]
+    public let slices: [DaySlice]
+    public let allocations: [Allocation]
+    public var totalSeconds: TimeInterval { allocations.reduce(0) { $0 + $1.seconds } }
+    public var completionRate: Double? {
+        let total = comparison.count + unfinished.count
+        return total == 0 ? nil : Double(comparison.count) / Double(total)
+    }
+}
+
 public enum ReviewStatistics {
     public static func day(
         containing date: Date, tasks: [TaskRecord], sessions: [WorkSession],
@@ -79,18 +97,7 @@ public enum ReviewStatistics {
     ) -> DaySummary {
         let start = calendar.startOfDay(for: date)
         let end = calendar.date(byAdding: .day, value: 1, to: start)!
-        let taskByID = Dictionary(uniqueKeysWithValues: tasks.map { ($0.id, $0) })
-        let slices = sessions.compactMap { session -> DaySlice? in
-            guard let task = taskByID[session.taskID] else { return nil }
-            let rawEnd = session.endedAt ?? now
-            guard rawEnd >= session.startedAt else { return nil }
-            let clippedStart = max(start, session.startedAt)
-            let clippedEnd = min(end, rawEnd)
-            guard clippedStart < clippedEnd else { return nil }
-            return DaySlice(sessionID: session.id, taskID: session.taskID, taskTitle: task.title,
-                            taskStatus: task.status, start: clippedStart, end: clippedEnd,
-                            isRunning: session.endedAt == nil)
-        }.sorted { $0.start < $1.start }
+        let slices = workSlices(tasks: tasks, sessions: sessions, now: now, start: start, end: end)
         let completed = tasks.filter { task in
             task.status == .completed && task.actualFinishAt.map { $0 >= start && $0 < end } == true
         }.sorted { ($0.actualFinishAt ?? .distantPast) > ($1.actualFinishAt ?? .distantPast) }
@@ -107,6 +114,61 @@ public enum ReviewStatistics {
         let completed = tasks.filter { task in
             task.status == .completed && task.actualFinishAt.map { $0 >= interval.start && $0 < interval.end } == true
         }.sorted { ($0.actualFinishAt ?? .distantPast) > ($1.actualFinishAt ?? .distantPast) }
+        return comparison(completed: completed, start: interval.start, end: interval.end,
+                          sessions: sessions, reviews: reviews, now: now)
+    }
+
+    public static func dashboard(
+        containing date: Date, weekly: Bool, tasks: [TaskRecord], sessions: [WorkSession],
+        reviews: [TaskReview], now: Date = .now, calendar: Calendar = .current
+    ) -> ReviewDashboardSummary {
+        let totals: WeekSummary
+        let slices: [DaySlice]
+        if weekly {
+            totals = week(containing: date, tasks: tasks, sessions: sessions, reviews: reviews, now: now, calendar: calendar)
+            slices = workSlices(tasks: totals.completedTasks, sessions: sessions, now: now)
+        } else {
+            let daily = day(containing: date, tasks: tasks, sessions: sessions, now: now, calendar: calendar)
+            totals = comparison(completed: daily.completedTasks, start: daily.start, end: daily.end,
+                                sessions: sessions, reviews: reviews, now: now)
+            slices = daily.slices
+        }
+        let byTask = Dictionary(grouping: slices, by: \.taskID)
+        let allocations = tasks.compactMap { task -> ReviewDashboardSummary.Allocation? in
+            guard let work = byTask[task.id] else { return nil }
+            return .init(id: task.id, title: task.title, seconds: work.reduce(0) { $0 + $1.seconds })
+        }.sorted {
+            $0.seconds == $1.seconds ? $0.id.uuidString < $1.id.uuidString : $0.seconds > $1.seconds
+        }
+        let unfinished = tasks.filter { task in
+            guard task.status != .abandoned else { return false }
+            if task.status == .completed, let finish = task.actualFinishAt, finish < totals.end { return false }
+            let planned = task.plannedStartAt ?? task.createdAt
+            return (planned >= totals.start && planned < totals.end) || (!weekly && byTask[task.id] != nil)
+        }.sorted { $0.createdAt > $1.createdAt }
+        return ReviewDashboardSummary(comparison: totals, unfinished: unfinished, slices: slices, allocations: allocations)
+    }
+
+    private static func workSlices(
+        tasks: [TaskRecord], sessions: [WorkSession], now: Date, start: Date? = nil, end: Date? = nil
+    ) -> [DaySlice] {
+        let taskByID = Dictionary(uniqueKeysWithValues: tasks.map { ($0.id, $0) })
+        return sessions.compactMap { session -> DaySlice? in
+            guard let task = taskByID[session.taskID] else { return nil }
+            let rawEnd = session.endedAt ?? now
+            guard rawEnd >= session.startedAt else { return nil }
+            let clippedStart = start.map { max($0, session.startedAt) } ?? session.startedAt
+            let clippedEnd = end.map { min($0, rawEnd) } ?? rawEnd
+            guard clippedStart < clippedEnd else { return nil }
+            return DaySlice(sessionID: session.id, taskID: session.taskID, taskTitle: task.title,
+                            taskStatus: task.status, start: clippedStart, end: clippedEnd,
+                            isRunning: session.endedAt == nil)
+        }.sorted { $0.start < $1.start }
+    }
+
+    private static func comparison(
+        completed: [TaskRecord], start: Date, end: Date, sessions: [WorkSession], reviews: [TaskReview], now: Date
+    ) -> WeekSummary {
         var estimated = 0.0
         var actual = 0.0
         var under = 0
@@ -130,9 +192,62 @@ public enum ReviewStatistics {
             guard let count = frequencies[reason.code] else { return nil }
             return (reason.code, count)
         }
-        return WeekSummary(start: interval.start, end: interval.end, completedTasks: completed,
+        return WeekSummary(start: start, end: end, completedTasks: completed,
                            estimatedSeconds: estimated, actualSeconds: actual,
                            underestimatedCount: under, overestimatedCount: over,
                            reviewSampleCount: relevantReviews.count, reasonFrequencies: ordered)
+    }
+}
+
+public struct ReviewWeekDay: Identifiable {
+    public let date: Date
+    public let completedTasks: [TaskRecord]
+    public let unfinishedTasks: [TaskRecord]
+    public let investedSeconds: TimeInterval?
+    public let completedActualSeconds: TimeInterval
+    public let completedEstimatedSeconds: TimeInterval
+    public let unfinishedActualSeconds: TimeInterval
+    public var id: Date { date }
+    public var deviationRate: Double? {
+        completedEstimatedSeconds > 0
+            ? (completedActualSeconds - completedEstimatedSeconds) / completedEstimatedSeconds : nil
+    }
+}
+
+public struct ReviewWeekTrend {
+    public let days: [ReviewWeekDay]
+    public var completedCount: Int { days.reduce(0) { $0 + $1.completedTasks.count } }
+    public var unfinishedCount: Int { days.reduce(0) { $0 + $1.unfinishedTasks.count } }
+    public var investedSeconds: TimeInterval { days.reduce(0) { $0 + ($1.investedSeconds ?? 0) } }
+}
+
+extension ReviewStatistics {
+    public static func weekTrend(
+        containing date: Date, tasks: [TaskRecord], sessions: [WorkSession],
+        now: Date = .now, calendar input: Calendar = .current
+    ) -> ReviewWeekTrend {
+        var calendar = input
+        calendar.firstWeekday = 2
+        let interval = calendar.dateInterval(of: .weekOfYear, for: date)!
+        let days = (0..<7).map { offset in
+            let start = calendar.date(byAdding: .day, value: offset, to: interval.start)!
+            let end = calendar.date(byAdding: .day, value: 1, to: start)!
+            let future = start > now
+            let daily = day(containing: start, tasks: tasks, sessions: sessions, now: now, calendar: calendar)
+            let completed = future ? [] : daily.completedTasks
+            let unfinished = tasks.filter { task in
+                guard !task.status.isFinished else { return false }
+                let planned = task.plannedStartAt ?? task.createdAt
+                return planned >= start && planned < end
+            }
+            return ReviewWeekDay(
+                date: start, completedTasks: completed, unfinishedTasks: unfinished,
+                investedSeconds: future ? nil : daily.investedSeconds,
+                completedActualSeconds: completed.reduce(0) { $0 + TimeMetrics.forTask($1, sessions: sessions, now: now).actualWorkSeconds },
+                completedEstimatedSeconds: completed.reduce(0) { $0 + Double($1.estimatedMinutes) * 60 },
+                unfinishedActualSeconds: unfinished.reduce(0) { $0 + TimeMetrics.forTask($1, sessions: sessions, now: now).actualWorkSeconds }
+            )
+        }
+        return ReviewWeekTrend(days: days)
     }
 }

@@ -413,3 +413,112 @@ private enum TestFailure: Error { case failed }
     #expect(completedDay.completedTasks.count == 1)
     #expect(TimeMetrics.forTask(task, sessions: try service.allSessions()).actualWorkSeconds == 2700)
 }
+
+@Test @MainActor func dashboardUsesPeriodWorkAndExplicitCompletionDenominator() throws {
+    let (container, service) = try TestStorage.memory()
+    defer { withExtendedLifetime(container) {} }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let monday = calendar.date(from: DateComponents(year: 2026, month: 11, day: 16))!
+    let finished = try service.create(title: "跨周完成", estimatedMinutes: 4, at: monday.addingTimeInterval(-120))
+    try service.start(finished, at: monday.addingTimeInterval(-120))
+    try service.complete(finished, at: monday.addingTimeInterval(60))
+    let abandoned = try service.create(title: "当天放弃", estimatedMinutes: 5, at: monday)
+    try service.start(abandoned, at: monday.addingTimeInterval(60))
+    try service.abandon(abandoned, at: monday.addingTimeInterval(90))
+    let pending = try service.create(title: "当天待办", estimatedMinutes: 5, at: monday)
+    let future = try service.create(title: "明天待办", estimatedMinutes: 5,
+                                    plannedStartAt: calendar.date(byAdding: .day, value: 1, to: monday), at: monday)
+    let tasks = try service.allTasks()
+    let sessions = try service.allSessions()
+
+    let day = ReviewStatistics.dashboard(containing: monday, weekly: false, tasks: tasks, sessions: sessions, reviews: [], calendar: calendar)
+    #expect(day.comparison.actualSeconds == 180)
+    #expect(day.totalSeconds == 90)
+    #expect(day.allocations.map(\.id) == [finished.id, abandoned.id])
+    #expect(day.unfinished.map(\.id) == [pending.id])
+    #expect(day.completionRate == 0.5)
+
+    let week = ReviewStatistics.dashboard(containing: monday, weekly: true, tasks: tasks, sessions: sessions, reviews: [], calendar: calendar)
+    #expect(week.comparison.count == 1)
+    #expect(week.totalSeconds == 180)
+    #expect(week.allocations.map(\.id) == [finished.id])
+    #expect(Set(week.unfinished.map(\.id)) == [pending.id, future.id])
+    #expect(week.completionRate == 1.0 / 3.0)
+}
+
+@Test @MainActor func review21WeekSeparatesWorkDatesCompletionDatesAndPendingCounts() throws {
+    let (container, service) = try TestStorage.memory()
+    defer { withExtendedLifetime(container) {} }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let monday = calendar.date(from: DateComponents(year: 2026, month: 11, day: 16))!
+    let now = monday.addingTimeInterval(2 * 86400 + 3600)
+    let crossWeek = try service.create(title: "跨周完成", estimatedMinutes: 4, at: monday.addingTimeInterval(-120))
+    try service.start(crossWeek, at: monday.addingTimeInterval(-120))
+    try service.complete(crossWeek, at: monday.addingTimeInterval(60))
+    let abandoned = try service.create(title: "保留实际投入", estimatedMinutes: 5, at: monday)
+    try service.start(abandoned, at: monday.addingTimeInterval(60))
+    try service.abandon(abandoned, at: monday.addingTimeInterval(90))
+    let running = try service.create(title: "跨午夜运行", estimatedMinutes: 10, at: monday)
+    try service.start(running, at: monday.addingTimeInterval(86400 - 60))
+    let future = try service.create(title: "未来任务", estimatedMinutes: 5, plannedStartAt: monday.addingTimeInterval(5 * 86400), at: monday)
+    let tasks = try service.allTasks()
+    let trend = ReviewStatistics.weekTrend(containing: monday, tasks: tasks, sessions: try service.allSessions(), now: now, calendar: calendar)
+    #expect(trend.days.count == 7)
+    #expect(trend.completedCount == 1)
+    #expect(trend.unfinishedCount == 2)
+    #expect(trend.days[0].completedTasks.map(\.id) == [crossWeek.id])
+    #expect(trend.days[0].unfinishedTasks.map(\.id) == [running.id])
+    #expect(trend.days[0].investedSeconds == 150)
+    #expect(trend.days[0].completedActualSeconds == 180)
+    #expect(trend.days[0].deviationRate == -0.25)
+    #expect(trend.days[1].investedSeconds == 86400)
+    #expect(trend.days[1].deviationRate == nil)
+    #expect(trend.days[2].investedSeconds == 3600)
+    #expect(trend.days[3].investedSeconds == nil)
+    #expect(trend.days[5].unfinishedTasks.map(\.id) == [future.id])
+    #expect(trend.investedSeconds == 90150)
+}
+
+@Test @MainActor func review21RatesUseWeightedSecondsAndRefreshAfterCorrection() throws {
+    let (container, service) = try TestStorage.memory()
+    defer { withExtendedLifetime(container) {} }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let monday = calendar.date(from: DateComponents(year: 2026, month: 11, day: 16))!
+    let first = try service.create(title: "小任务", estimatedMinutes: 1, at: monday)
+    try service.start(first, at: monday)
+    try service.complete(first, at: monday.addingTimeInterval(120.5))
+    let second = try service.create(title: "大任务", estimatedMinutes: 3, at: monday)
+    try service.start(second, at: monday.addingTimeInterval(200))
+    try service.complete(second, at: monday.addingTimeInterval(290.25))
+    func snapshot() throws -> ReviewWeekTrend {
+        ReviewStatistics.weekTrend(containing: monday, tasks: try service.allTasks(), sessions: try service.allSessions(),
+                                   now: monday.addingTimeInterval(86400 * 2), calendar: calendar)
+    }
+    let trend = try snapshot()
+    #expect(abs(trend.days[0].deviationRate! - (210.75 - 240) / 240) < 0.000001)
+    #expect(trend.investedSeconds == 210.75)
+    try service.updateFinish(second, to: monday.addingTimeInterval(86400 + 10), at: monday.addingTimeInterval(86400 * 2))
+    let updated = try snapshot()
+    #expect(updated.days[0].completedTasks.map(\.id) == [first.id])
+    #expect(updated.days[1].completedTasks.map(\.id) == [second.id])
+    #expect(updated.days[1].investedSeconds == 0)
+    #expect(updated.days[1].deviationRate == (90.25 - 180) / 180)
+    #expect(updated.investedSeconds == 210.75)
+    #expect(updated.unfinishedCount == 0)
+}
+
+@Test @MainActor func review21UsesCalendarDaysAcrossDSTAndEmptyWeeks() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 2, hour: 10))!
+    let sunday = calendar.date(from: DateComponents(year: 2026, month: 11, day: 1, hour: 12))!
+    let trend = ReviewStatistics.weekTrend(containing: sunday, tasks: [], sessions: [], now: now, calendar: calendar)
+    let nextDay = calendar.date(byAdding: .day, value: 1, to: trend.days[6].date)!
+    #expect(nextDay.timeIntervalSince(trend.days[6].date) == 25 * 3600)
+    #expect(trend.investedSeconds == 0)
+    #expect(trend.completedCount == 0)
+    #expect(trend.days.allSatisfy { $0.deviationRate == nil && $0.investedSeconds == 0 })
+}
