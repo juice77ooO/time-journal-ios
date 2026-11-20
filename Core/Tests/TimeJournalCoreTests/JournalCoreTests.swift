@@ -522,3 +522,43 @@ private enum TestFailure: Error { case failed }
     #expect(trend.completedCount == 0)
     #expect(trend.days.allSatisfy { $0.deviationRate == nil && $0.investedSeconds == 0 })
 }
+
+@Test @MainActor func effortDeviationToleranceKeepsMeasuredValuesAndWeeklyTotals() throws {
+    let (container, service) = try TestStorage.memory()
+    defer { withExtendedLifetime(container) {} }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let monday = calendar.date(from: DateComponents(year: 2026, month: 11, day: 16))!
+
+    let examples: [(difference: TimeInterval, exceedsTolerance: Bool)] = [
+        (-301, true), (-300, false), (-299, false), (0, false),
+        (295, false), (300, false), (301, true)
+    ]
+    for (index, example) in examples.enumerated() {
+        let start = monday.addingTimeInterval(Double(index) * 4_000)
+        let task = try service.create(title: "阈值 \(index)", estimatedMinutes: 60, at: start)
+        try service.start(task, at: start)
+        let finish = start.addingTimeInterval(3_600 + example.difference)
+        try service.complete(task, at: finish)
+        let metrics = TimeMetrics.forTask(task, sessions: try service.sessions(for: task))
+        #expect(metrics.hasEffortDeviation == example.exceedsTolerance)
+        #expect(metrics.effortDeviationSeconds == example.difference)
+        #expect(metrics.effortDeviationRate == example.difference / 3_600)
+    }
+
+    let tasks = try service.allTasks()
+    let sessions = try service.allSessions()
+    let day = ReviewStatistics.dashboard(containing: monday, weekly: false, tasks: tasks,
+                                         sessions: sessions, reviews: [], calendar: calendar)
+    let week = ReviewStatistics.week(containing: monday, tasks: tasks, sessions: sessions,
+                                    reviews: [], calendar: calendar)
+    let trend = ReviewStatistics.weekTrend(containing: monday, tasks: tasks, sessions: sessions, calendar: calendar)
+    #expect(week.count == 7)
+    #expect(week.underestimatedCount == 1)
+    #expect(week.overestimatedCount == 1)
+    #expect(day.comparison.deviationSeconds == -4)
+    let rawRate = -4.0 / (7 * 3_600)
+    #expect(day.comparison.deviationRate == rawRate)
+    #expect(week.deviationRate == rawRate)
+    #expect(trend.days.first?.deviationRate == rawRate)
+}

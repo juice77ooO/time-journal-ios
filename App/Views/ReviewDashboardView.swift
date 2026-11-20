@@ -9,6 +9,7 @@ struct ReviewDashboardView: View {
         var id: Self { self }
     }
 
+    @ScaledMetric(relativeTo: .subheadline) private var periodSegmentWidth = 52.0
     @Query private var tasks: [TaskRecord]
     @Query private var sessions: [WorkSession]
     @Query private var reviews: [TaskReview]
@@ -68,19 +69,53 @@ struct ReviewDashboardView: View {
             .journalPage()
             .journalNavigationTitle("复盘")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Picker("复盘周期", selection: $mode) {
-                        Text("今天").tag(0)
-                        Text("周").tag(1)
-                    }
-                    .pickerStyle(.segmented)
-                    .journalSegmentColors(selection: mode)
-                    .frame(width: 104)
-                    .accessibilityIdentifier("reviewPeriod")
+                let item = ToolbarItem(placement: .topBarTrailing) {
+                    periodSwitch
+                }
+                if #available(iOS 26, *) {
+                    item.sharedBackgroundVisibility(.hidden)
+                } else {
+                    item
                 }
             }
             .sheet(item: $panel) { details($0) }
         }
+    }
+
+    private var periodSwitch: some View {
+        HStack(spacing: 0) {
+            periodButton("今天", value: 0, identifier: "reviewPeriodToday")
+            periodButton("周", value: 1, identifier: "reviewPeriodWeek")
+        }
+        .background {
+            Capsule().fill(JournalTheme.softAccent).frame(height: 36)
+        }
+        .buttonStyle(.plain)
+        .transaction { $0.disablesAnimations = true }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("复盘周期")
+    }
+
+    private func periodButton(_ title: String, value: Int, identifier: String) -> some View {
+        let selected = mode == value
+        return Button {
+            mode = value
+        } label: {
+            Text(title)
+                .font(.subheadline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(selected ? JournalTheme.ink : linkColor)
+                .frame(width: min(periodSegmentWidth, 76), height: 44)
+                .background {
+                    if selected {
+                        Capsule().fill(JournalTheme.surface).frame(height: 36)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(identifier)
     }
 
     private func summary(at now: Date) -> ReviewDashboardSummary {
@@ -357,8 +392,8 @@ struct ReviewDashboardView: View {
                             reasonButton("修改原因", task: task)
                         } else if review?.isRecorded == true {
                             Text(review?.note ?? "").font(.caption)
-                            reasonButton("修改原因", task: task)
-                        } else if deviation != 0 {
+                            reasonButton(metrics.hasEffortDeviation ? "修改原因" : "修改备注", task: task)
+                        } else if metrics.hasEffortDeviation {
                             reasonButton("补充原因", task: task)
                         }
                     }

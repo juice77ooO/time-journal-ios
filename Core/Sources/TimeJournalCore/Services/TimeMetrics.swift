@@ -8,6 +8,11 @@ public struct TaskMetrics {
     public let finishDeviationSeconds: TimeInterval?
     public let nonWorkSeconds: TimeInterval?
     public let hasClockAnomaly: Bool
+
+    public var hasEffortDeviation: Bool {
+        guard let effortDeviationSeconds else { return false }
+        return abs(effortDeviationSeconds) > 5 * 60
+    }
 }
 
 public enum TimeMetrics {
@@ -177,7 +182,7 @@ public enum ReviewStatistics {
             let metrics = TimeMetrics.forTask(task, sessions: sessions, now: now)
             estimated += Double(task.estimatedMinutes) * 60
             actual += metrics.actualWorkSeconds
-            if let deviation = metrics.effortDeviationSeconds {
+            if metrics.hasEffortDeviation, let deviation = metrics.effortDeviationSeconds {
                 if deviation > 0 { under += 1 }
                 if deviation < 0 { over += 1 }
             }

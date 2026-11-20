@@ -146,7 +146,7 @@ final class TimeJournalUITests: XCTestCase {
         title.typeText(taskName)
         let estimate = app.textFields["预计有效工时，分钟"]
         estimate.tap()
-        estimate.typeText("1")
+        estimate.typeText("15")
         let dismissKeyboard = app.buttons["收起键盘"]
         XCTAssertTrue(dismissKeyboard.waitForExistence(timeout: 5))
         dismissKeyboard.tap()
@@ -261,7 +261,7 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["这段时间没有未完成任务"].waitForExistence(timeout: 5))
         app.buttons["已完成 1"].tap()
         app.buttons["关闭"].tap()
-        app.segmentedControls.buttons["周"].tap()
+        app.buttons["reviewPeriodWeek"].tap()
         XCTAssertTrue(app.staticTexts["任务分析"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["本周累计完成"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["weeklyTaskChart"].exists)
@@ -269,7 +269,7 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["时间分析"].exists)
         XCTAssertTrue(app.staticTexts["weeklyInvestment"].exists)
         capture("review21-weekly", app: app)
-        app.segmentedControls.buttons["今天"].tap()
+        app.buttons["reviewPeriodToday"].tap()
         app.buttons["任务偏差明细"].tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "比预想简单")).firstMatch.waitForExistence(timeout: 5))
 
@@ -287,7 +287,7 @@ final class TimeJournalUITests: XCTestCase {
         title.typeText("每日补填验证")
         let estimate = app.textFields["预计有效工时，分钟"]
         estimate.tap()
-        estimate.typeText("1")
+        estimate.typeText("10")
         app.buttons["收起键盘"].tap()
         app.buttons["保存任务"].tap()
         app.buttons["开始"].tap()
@@ -314,6 +314,34 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "比预想简单")).firstMatch.waitForExistence(timeout: 5))
     }
 
+    @MainActor func testDailyReviewHidesReasonEntryWithinTolerance() throws {
+        let app = XCUIApplication()
+        app.launchArguments.append("--timejournal-ui-test")
+        app.launch()
+
+        let newTask = app.buttons["新建任务"].firstMatch
+        XCTAssertTrue(newTask.waitForExistence(timeout: 10))
+        newTask.tap()
+        let title = app.textFields["任务名称"]
+        title.tap()
+        title.typeText("容差内任务")
+        let estimate = app.textFields["预计有效工时，分钟"]
+        estimate.tap()
+        estimate.typeText("5")
+        app.buttons["收起键盘"].tap()
+        app.buttons["保存任务"].tap()
+        app.buttons["开始"].tap()
+        revealCompletion(on: app.buttons["current-task-title"], in: app).tap()
+        XCTAssertTrue(app.staticTexts["可选的文字说明"].waitForExistence(timeout: 5))
+        app.buttons["跳过"].tap()
+
+        app.tabBars.buttons["复盘"].tap()
+        app.buttons["任务偏差明细"].tap()
+        XCTAssertTrue(app.staticTexts["容差内任务"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["补充原因"].exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "%")).firstMatch.exists)
+    }
+
     @MainActor func testNoteIsSavedWhenClosingCompletionPanel() throws {
         let app = XCUIApplication()
         app.launchArguments.append("--timejournal-ui-test")
@@ -325,12 +353,14 @@ final class TimeJournalUITests: XCTestCase {
         title.typeText("备注保存验证")
         let estimate = app.textFields["预计有效工时，分钟"]
         estimate.tap()
-        estimate.typeText("1")
+        estimate.typeText("5")
         app.buttons["收起键盘"].tap()
         app.buttons["保存任务"].tap()
         app.buttons["开始"].tap()
         revealCompletion(on: app.buttons["current-task-title"], in: app).tap()
         XCTAssertTrue(app.staticTexts["任务已完成"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["可选的文字说明"].exists)
+        XCTAssertFalse(app.buttons["比预想简单"].exists)
         app.buttons["备注（可选）"].tap()
         let note = app.textViews["复盘备注"]
         XCTAssertTrue(note.waitForExistence(timeout: 5))
@@ -339,7 +369,9 @@ final class TimeJournalUITests: XCTestCase {
         app.buttons["closeReview"].tap()
         app.tabBars.buttons["复盘"].tap()
         app.buttons["任务偏差明细"].tap()
-        app.buttons["修改原因"].tap()
+        XCTAssertTrue(app.buttons["修改备注"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["补充原因"].exists)
+        app.buttons["修改备注"].tap()
         XCTAssertTrue(app.textViews["复盘备注"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.textViews["复盘备注"].value as? String == "只写备注也应保存")
         XCTAssertTrue(app.staticTexts["已保存"].exists)
@@ -478,7 +510,7 @@ final class TimeJournalUITests: XCTestCase {
         let tabFrame = app.tabBars.firstMatch.frame
         app.tabBars.buttons["复盘"].tap()
         XCTAssertTrue(app.staticTexts["暂无工作时段"].waitForExistence(timeout: 5))
-        app.segmentedControls.buttons["周"].tap()
+        app.buttons["reviewPeriodWeek"].tap()
         XCTAssertTrue(app.staticTexts["任务分析"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["本周暂无任务记录"].exists)
         XCTAssertFalse(app.staticTexts["本周累计完成"].exists)
@@ -487,7 +519,7 @@ final class TimeJournalUITests: XCTestCase {
         app.buttons["上一周"].tap()
         XCTAssertTrue(app.staticTexts["本周暂无任务记录"].exists)
         app.buttons["下一周"].tap()
-        app.segmentedControls.buttons["今天"].tap()
+        app.buttons["reviewPeriodToday"].tap()
         XCTAssertTrue(app.buttons["任务偏差明细"].waitForExistence(timeout: 5))
         app.tabBars.buttons["任务"].tap()
         XCTAssertTrue(app.buttons["新建任务"].firstMatch.waitForExistence(timeout: 5))
@@ -501,7 +533,7 @@ final class TimeJournalUITests: XCTestCase {
         XCTAssertTrue(app.buttons["跳过"].waitForExistence(timeout: 5))
         app.buttons["跳过"].tap()
         app.tabBars.buttons["复盘"].tap()
-        app.segmentedControls.buttons["周"].tap()
+        app.buttons["reviewPeriodWeek"].tap()
         XCTAssertTrue(app.staticTexts["任务分析"].waitForExistence(timeout: 5))
         let tooltip = app.descendants(matching: .any)["weeklyTimeTooltip"]
         XCTAssertFalse(tooltip.exists)
@@ -539,7 +571,7 @@ final class TimeJournalUITests: XCTestCase {
         capture("weekly-tooltip-rate", app: app)
         app.buttons["上一周"].tap()
         XCTAssertFalse(tooltip.exists)
-        app.segmentedControls.buttons["今天"].tap()
+        app.buttons["reviewPeriodToday"].tap()
         XCTAssertTrue(app.staticTexts["整体执行情况"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["任务完成情况"].exists)
     }

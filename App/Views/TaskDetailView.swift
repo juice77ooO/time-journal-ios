@@ -94,16 +94,22 @@ struct TaskDetailView: View {
                         }.padding(20)
                     }
                     if task.status == .completed {
+                        let hasReview = review?.isRecorded == true
+                        let showsReasons = metrics.hasEffortDeviation || review?.reasonCodes.isEmpty == false
                         JournalCard {
                             VStack(alignment: .leading, spacing: 10) {
-                                Text("偏差原因与备注").journalFont(.sectionTitle)
-                                Text(review?.isRecorded == true ? (review?.reasonCodes.isEmpty == true ? "已记录（文字说明）" : "已记录") : "未记录原因")
-                                    .foregroundStyle(JournalTheme.muted)
+                                Text(showsReasons ? "偏差原因与备注" : "备注").journalFont(.sectionTitle)
+                                if hasReview {
+                                    Text(review?.reasonCodes.isEmpty == true ? "已记录（文字说明）" : "已记录")
+                                        .foregroundStyle(JournalTheme.muted)
+                                } else if showsReasons {
+                                    Text("未记录原因").foregroundStyle(JournalTheme.muted)
+                                }
                                 if let review, !review.reasonCodes.isEmpty {
                                     Text(review.reasonCodes.map { ReviewReason.title(for: $0) }.joined(separator: " · "))
                                 }
                                 if let note = review?.note, !note.isEmpty { Text(note).journalFont(.auxiliary) }
-                                Button("查看或修改原因") { showReview = true }
+                                Button(showsReasons ? "查看或修改原因" : "查看或编辑备注") { showReview = true }
                                     .buttonStyle(SecondaryCapsule())
                             }.frame(maxWidth: .infinity, alignment: .leading).padding(20)
                         }

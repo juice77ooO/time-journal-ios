@@ -27,7 +27,8 @@ struct ReviewEditorView: View {
     private var isDirty: Bool { selectedCodes != savedCodes || note != savedNote }
     private var metrics: TaskMetrics { TimeMetrics.forTask(task, sessions: sessions) }
     private var choices: [(code: String, title: String)] {
-        let direction = metrics.effortDeviationSeconds ?? 0
+        let metrics = metrics
+        let direction = metrics.hasEffortDeviation ? (metrics.effortDeviationSeconds ?? 0) : 0
         let current = direction > 0 ? ReviewReason.over : direction < 0 ? ReviewReason.under : []
         let extra = selectedCodes.filter { code in !current.contains { $0.code == code } }
             .map { (code: $0, title: ReviewReason.title(for: $0)) }
@@ -59,10 +60,10 @@ struct ReviewEditorView: View {
 
                     JournalCard {
                         VStack(alignment: .leading, spacing: 14) {
-                            Text(metrics.effortDeviationSeconds == 0 ? "可选的文字说明" : "这项工时偏差的原因")
+                            Text(choices.isEmpty ? "可选的文字说明" : "这项工时偏差的原因")
                                 .journalFont(.sectionTitle).foregroundStyle(JournalTheme.ink)
                             if choices.isEmpty {
-                                Text("实际工时与预计一致，可跳过或添加备注。")
+                                Text("实际与预计工时相差 5 分钟以内，可跳过或添加备注。")
                                     .journalFont(.auxiliary).foregroundStyle(JournalTheme.muted)
                             } else {
                                 Text("可多选。点选后自动保存，所有原因均由你自己记录。")
