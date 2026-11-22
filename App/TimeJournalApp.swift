@@ -34,6 +34,7 @@ struct TimeJournalApp: App {
         WindowGroup {
             if let container {
                 MainTabs()
+                    .modifier(TaskTimerLiveActivity())
                     .modelContainer(container)
                     .preferredColorScheme(.light)
             } else {

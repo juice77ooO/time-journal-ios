@@ -6,14 +6,18 @@ import hashlib
 root = Path(__file__).resolve().parents[1]
 project = root / "TimeJournal.xcodeproj"
 project.mkdir(exist_ok=True)
+development_team = "2GUU4AYA8Q"
 
 def uid(name: str) -> str:
     return hashlib.sha1(name.encode()).hexdigest()[:24].upper()
 
-swift_files = sorted((root / "App").rglob("*.swift")) + sorted((root / "Core/Sources/TimeJournalCore").rglob("*.swift"))
+shared_files = sorted((root / "Shared").rglob("*.swift"))
+swift_files = sorted((root / "App").rglob("*.swift")) + sorted((root / "Core/Sources/TimeJournalCore").rglob("*.swift")) + shared_files
+extension_files = sorted((root / "LiveActivity").rglob("*.swift"))
+extension_plist = root / "LiveActivity/Info.plist"
 uitest_files = sorted((root / "UITests").rglob("*.swift"))
 assets = root / "App/Assets.xcassets"
-files = swift_files + uitest_files + [assets]
+files = swift_files + extension_files + uitest_files + [assets, extension_plist]
 
 lines = [
     "// !$*UTF8*$!", "{", "\tarchiveVersion = 1;", "\tclasses = {};", "\tobjectVersion = 60;", "\tobjects = {",
@@ -27,17 +31,32 @@ def block(identifier: str, name: str, body: list[str]) -> None:
 for path in files:
     rel = path.relative_to(root).as_posix()
     name = path.name
-    is_assets = path == assets
+    file_type = "folder.assetcatalog" if path == assets else "text.plist.xml" if path == extension_plist else "sourcecode.swift"
     block(uid("file:" + rel), name, [
         "isa = PBXFileReference;",
-        f"lastKnownFileType = {'folder.assetcatalog' if is_assets else 'sourcecode.swift'};",
+        f"lastKnownFileType = {file_type};",
         f'path = "{rel}";',
         'sourceTree = "<group>";',
     ])
-    block(uid("build:" + rel), name, [
-        "isa = PBXBuildFile;",
-        f"fileRef = {uid('file:' + rel)} /* {name} */;",
-    ])
+    if path != extension_plist:
+        block(uid("build:" + rel), name, [
+            "isa = PBXBuildFile;",
+            f"fileRef = {uid('file:' + rel)} /* {name} */;",
+        ])
+    if path in shared_files:
+        block(uid("extension-build:" + rel), name, [
+            "isa = PBXBuildFile;",
+            f"fileRef = {uid('file:' + rel)} /* {name} */;",
+        ])
+
+block(uid("extension-product"), "TimeJournalLiveActivity.appex", [
+    "isa = PBXFileReference;", "explicitFileType = wrapper.app-extension;",
+    "includeInIndex = 0;", 'path = "TimeJournalLiveActivity.appex";', "sourceTree = BUILT_PRODUCTS_DIR;",
+])
+block(uid("embed-extension-build"), "TimeJournalLiveActivity.appex", [
+    "isa = PBXBuildFile;", f"fileRef = {uid('extension-product')} /* TimeJournalLiveActivity.appex */;",
+    "settings = { ATTRIBUTES = (RemoveHeadersOnCopy, ); };",
+])
 
 block(uid("product"), "TimeJournal.app", [
     "isa = PBXFileReference;", "explicitFileType = wrapper.application;",
@@ -54,13 +73,27 @@ block(uid("main-group"), "Main Group", [
     'sourceTree = "<group>";',
 ])
 block(uid("products-group"), "Products", [
-    "isa = PBXGroup;", f"children = ({uid('product')} /* TimeJournal.app */, {uid('ui-product')} /* TimeJournalUITests.xctest */,);",
+    "isa = PBXGroup;", f"children = ({uid('product')} /* TimeJournal.app */, {uid('ui-product')} /* TimeJournalUITests.xctest */, {uid('extension-product')} /* TimeJournalLiveActivity.appex */,);",
     "name = Products;", 'sourceTree = "<group>";',
 ])
 block(uid("sources-phase"), "Sources", [
     "isa = PBXSourcesBuildPhase;", "buildActionMask = 2147483647;",
     "files = (" + " ".join(f"{uid('build:' + path.relative_to(root).as_posix())} /* {path.name} in Sources */," for path in swift_files) + ");",
     "runOnlyForDeploymentPostprocessing = 0;",
+])
+block(uid("extension-sources-phase"), "Live Activity Sources", [
+    "isa = PBXSourcesBuildPhase;", "buildActionMask = 2147483647;",
+    "files = (" + " ".join(
+        f"{uid(('extension-build:' if path in shared_files else 'build:') + path.relative_to(root).as_posix())} /* {path.name} in Sources */,"
+        for path in extension_files + shared_files
+    ) + ");",
+    "runOnlyForDeploymentPostprocessing = 0;",
+])
+block(uid("embed-extension-phase"), "Embed Live Activity", [
+    "isa = PBXCopyFilesBuildPhase;", "buildActionMask = 2147483647;",
+    'dstPath = "";', "dstSubfolderSpec = 13;",
+    f"files = ({uid('embed-extension-build')} /* TimeJournalLiveActivity.appex */,);",
+    'name = "Embed Live Activity";', "runOnlyForDeploymentPostprocessing = 0;",
 ])
 block(uid("ui-sources-phase"), "UI Test Sources", [
     "isa = PBXSourcesBuildPhase;", "buildActionMask = 2147483647;",
@@ -83,10 +116,29 @@ block(uid("ui-frameworks-phase"), "UI Test Frameworks", [
 block(uid("target"), "TimeJournal", [
     "isa = PBXNativeTarget;",
     f"buildConfigurationList = {uid('target-config-list')} /* Build configuration list for PBXNativeTarget \"TimeJournal\" */;",
-    f"buildPhases = ({uid('sources-phase')} /* Sources */, {uid('frameworks-phase')} /* Frameworks */, {uid('resources-phase')} /* Resources */,);",
-    "buildRules = ();", "dependencies = ();", 'name = "TimeJournal";',
+    f"buildPhases = ({uid('sources-phase')} /* Sources */, {uid('frameworks-phase')} /* Frameworks */, {uid('resources-phase')} /* Resources */, {uid('embed-extension-phase')} /* Embed Live Activity */,);",
+    "buildRules = ();", f"dependencies = ({uid('extension-dependency')} /* Live Activity dependency */,);", 'name = "TimeJournal";',
     f"productReference = {uid('product')} /* TimeJournal.app */;",
     "productType = \"com.apple.product-type.application\";",
+])
+block(uid("extension-container-proxy"), "Live Activity Target Proxy", [
+    "isa = PBXContainerItemProxy;",
+    f"containerPortal = {uid('project')} /* Project object */;",
+    "proxyType = 1;", f"remoteGlobalIDString = {uid('extension-target')};",
+    'remoteInfo = "TimeJournalLiveActivity";',
+])
+block(uid("extension-dependency"), "Live Activity dependency", [
+    "isa = PBXTargetDependency;",
+    f"target = {uid('extension-target')} /* TimeJournalLiveActivity */;",
+    f"targetProxy = {uid('extension-container-proxy')} /* Live Activity Target Proxy */;",
+])
+block(uid("extension-target"), "TimeJournalLiveActivity", [
+    "isa = PBXNativeTarget;",
+    f"buildConfigurationList = {uid('extension-target-config-list')} /* Live Activity configuration list */;",
+    f"buildPhases = ({uid('extension-sources-phase')} /* Live Activity Sources */,);",
+    "buildRules = ();", "dependencies = ();", 'name = "TimeJournalLiveActivity";',
+    f"productReference = {uid('extension-product')} /* TimeJournalLiveActivity.appex */;",
+    'productType = "com.apple.product-type.app-extension";',
 ])
 block(uid("ui-container-proxy"), "UI Test Target Proxy", [
     "isa = PBXContainerItemProxy;",
@@ -122,7 +174,7 @@ block(uid("project"), "Project object", [
     f"mainGroup = {uid('main-group')};",
     f"productRefGroup = {uid('products-group')} /* Products */;",
     'projectDirPath = "";', 'projectRoot = "";',
-    f"targets = ({uid('target')} /* TimeJournal */, {uid('ui-target')} /* TimeJournalUITests */,);",
+    f"targets = ({uid('target')} /* TimeJournal */, {uid('ui-target')} /* TimeJournalUITests */, {uid('extension-target')} /* TimeJournalLiveActivity */,);",
 ])
 
 def configuration(name: str, kind: str) -> None:
@@ -133,9 +185,11 @@ def configuration(name: str, kind: str) -> None:
             'ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;',
             'ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;',
             'CODE_SIGN_STYLE = Automatic;',
-            'CURRENT_PROJECT_VERSION = 1;',
+            'CURRENT_PROJECT_VERSION = 4;',
+            f'DEVELOPMENT_TEAM = {development_team};',
             'GENERATE_INFOPLIST_FILE = YES;',
             'INFOPLIST_KEY_CFBundleDisplayName = "工时手记";',
+            'INFOPLIST_KEY_NSSupportsLiveActivities = YES;',
             'INFOPLIST_KEY_UILaunchScreen_Generation = YES;',
             'INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;',
             'INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;',
@@ -145,6 +199,23 @@ def configuration(name: str, kind: str) -> None:
             'MARKETING_VERSION = 1.0;',
             'PRODUCT_BUNDLE_IDENTIFIER = "com.evanna.timejournal2";',
             'PRODUCT_NAME = "$(TARGET_NAME)";',
+            'SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";',
+            'SWIFT_VERSION = 6.0;',
+            'TARGETED_DEVICE_FAMILY = "1,2";',
+        ]
+    elif kind == "extension-target":
+        settings = [
+            'APPLICATION_EXTENSION_API_ONLY = YES;',
+            'CODE_SIGN_STYLE = Automatic;',
+            'CURRENT_PROJECT_VERSION = 4;',
+            f'DEVELOPMENT_TEAM = {development_team};',
+            'GENERATE_INFOPLIST_FILE = YES;',
+            'INFOPLIST_FILE = LiveActivity/Info.plist;',
+            'IPHONEOS_DEPLOYMENT_TARGET = 17.0;',
+            'MARKETING_VERSION = 1.0;',
+            'PRODUCT_BUNDLE_IDENTIFIER = "com.evanna.timejournal2.liveactivity";',
+            'PRODUCT_NAME = "$(TARGET_NAME)";',
+            'SKIP_INSTALL = YES;',
             'SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";',
             'SWIFT_VERSION = 6.0;',
             'TARGETED_DEVICE_FAMILY = "1,2";',
@@ -170,9 +241,9 @@ def configuration(name: str, kind: str) -> None:
     block(ident, name, common + ["  " + setting for setting in settings] + ["};", f"name = {name};"])
 
 for variant in ("Debug", "Release"):
-    for kind in ("project", "target", "ui-target"):
+    for kind in ("project", "target", "ui-target", "extension-target"):
         configuration(variant, kind)
-for kind in ("project", "target", "ui-target"):
+for kind in ("project", "target", "ui-target", "extension-target"):
     block(uid(kind + "-config-list"), f"{kind} configuration list", [
         "isa = XCConfigurationList;",
         "buildConfigurations = (" + ", ".join(f"{uid(kind + '-' + variant)} /* {variant} */" for variant in ("Debug", "Release")) + ",);",

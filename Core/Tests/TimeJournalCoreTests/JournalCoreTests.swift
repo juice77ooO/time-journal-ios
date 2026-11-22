@@ -562,3 +562,39 @@ private enum TestFailure: Error { case failed }
     #expect(week.deviationRate == rawRate)
     #expect(trend.days.first?.deviationRate == rawRate)
 }
+
+@Test @MainActor func liveTimerUsesPersistedSessionsAndExcludesPausedTime() throws {
+    let (container, service) = try TestStorage.memory()
+    let base = Date(timeIntervalSince1970: 1_800_000_000)
+    let task = try service.create(title: "系统计时", estimatedMinutes: 30)
+    try service.start(task, at: base)
+    let running = TaskTimerSnapshot(task: task, sessions: try service.allSessions())
+    #expect(running.isRunning)
+    #expect(running.countingFrom == base)
+    #expect(running.elapsed(at: base.addingTimeInterval(3661)) == 3661)
+    try service.pause(task, at: base.addingTimeInterval(3661))
+    let paused = TaskTimerSnapshot(task: task, sessions: try service.allSessions())
+    #expect(!paused.isRunning)
+    #expect(paused.countingFrom == nil)
+    #expect(paused.elapsed(at: base.addingTimeInterval(10_000)) == 3661)
+    try service.start(task, at: base.addingTimeInterval(7200))
+    let resumed = TaskTimerSnapshot(task: task, sessions: try service.allSessions())
+    #expect(resumed.isRunning)
+    #expect(resumed.countingFrom == base.addingTimeInterval(7200 - 3661))
+    #expect(resumed.elapsed(at: base.addingTimeInterval(7260)) == 3721)
+    withExtendedLifetime(container) {}
+}
+
+@Test @MainActor func liveTimerIconFollowsTaskStatusWhileSessionQueryLoads() throws {
+    let (container, service) = try TestStorage.memory()
+    let task = try service.create(title: "图标状态", estimatedMinutes: 10)
+    try service.start(task)
+    // Task and session queries can refresh separately. Icon state must still match the task.
+    let loadingSessions = TaskTimerSnapshot(task: task, sessions: [])
+    #expect(loadingSessions.isRunning)
+    #expect(loadingSessions.runningSince == nil)
+    try service.pause(task)
+    let paused = TaskTimerSnapshot(task: task, sessions: try service.allSessions())
+    #expect(!paused.isRunning)
+    withExtendedLifetime(container) {}
+}
