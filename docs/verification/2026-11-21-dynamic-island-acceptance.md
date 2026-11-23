@@ -14,4 +14,4 @@
 
 通过正常任务列表入口和系统 SpringBoard 的实际可见元素验收，并保留系统截图。核心测试覆盖暂停时间排除及持久化。多个系统实时活动同时存在时，iOS 可能采用只显示图标的最小形态。
 
-2026-11-23 的修复对象与早期另一个同名 App 区分。修复详情和实际结果见 [本次验收](2026-11-23-dynamic-island-fix.md)。
+2026-11-23 的修复对象与早期另一个同名 App 区分。修复详情和实际结果见 [历史验收记录](https://github.com/juice77ooO/time-journal-ios/blob/0157974e98e23c38c315adcfc6a9f09328359bc2/docs/verification/2026-11-23-dynamic-island-fix.md)。
