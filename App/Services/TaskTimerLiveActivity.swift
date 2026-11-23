@@ -100,7 +100,9 @@ private final class LiveTimerActivityController {
         let state = TaskTimerActivityAttributes.ContentState(
             elapsedMinutes: Int(desired.elapsed(at: .now) / 60),
             isRunning: desired.isRunning,
-            countingFrom: desired.countingFrom
+            countingFrom: desired.countingFrom,
+            taskTitle: TaskTimerActivityAttributes.ContentState.titleForActivity(desired.title),
+            estimatedMinutes: desired.estimatedMinutes
         )
         let content = ActivityContent(state: state, staleDate: nil)
         if let matching {

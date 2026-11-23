@@ -8,13 +8,9 @@ struct TaskTimerWidget: Widget {
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TaskTimerActivityAttributes.self) { context in
-            HStack {
-                timerIcon(context.state)
-                Spacer()
-                timerText(context.state)
-            }
-            .padding()
-            .activityBackgroundTint(Color(.sRGB, red: 0.13, green: 0.10, blue: 0.20))
+            TaskTimerLockScreenView(state: context.state)
+                .activityBackgroundTint(TaskTimerLockScreenView.background)
+                .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -44,15 +40,8 @@ struct TaskTimerWidget: Widget {
     }
 
     private func timerText(_ state: TaskTimerActivityAttributes.ContentState) -> some View {
-        Group {
-            if #available(iOS 18.0, *), state.isRunning, let start = state.countingFrom {
-                Text(.durationOffset(to: start),
-                     format: .time(pattern: .hourMinute(padHourToLength: 2, roundSeconds: .towardZero)))
-                    .frame(width: 58, alignment: .trailing)
-            } else {
-                Text(state.displayTime).fixedSize()
-            }
-        }
+        TaskTimerElapsedText(state: state)
+        .frame(width: 58, alignment: .trailing)
         .font(.subheadline.weight(.semibold))
         .monospacedDigit()
         .foregroundStyle(.white)

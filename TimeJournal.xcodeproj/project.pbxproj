@@ -158,6 +158,16 @@
 			isa = PBXBuildFile;
 			fileRef = EAF1D17DBFFD9876C5AE935B /* TaskTimerActivityAttributes.swift */;
 		};
+		47427907E8B817CAF49347E0 /* TaskTimerLockScreenView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "LiveActivity/TaskTimerLockScreenView.swift";
+			sourceTree = "<group>";
+		};
+		8F696A0934F8198C859D5BA7 /* TaskTimerLockScreenView.swift */ = {
+			isa = PBXBuildFile;
+			fileRef = 47427907E8B817CAF49347E0 /* TaskTimerLockScreenView.swift */;
+		};
 		E43F435F35E0F60D6B2787D2 /* TaskTimerWidget.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
@@ -232,7 +242,7 @@
 		};
 		870B3294C0CBD48AF6BBCC1B /* Main Group */ = {
 			isa = PBXGroup;
-			children = (A322308DE0CB6E82792C0A93 /* TaskTimerLiveActivity.swift */, C25AF505240A873E049F4526 /* TimeJournalApp.swift */, 792ABF0C833CA23FFFFC5C89 /* TaskListViewModel.swift */, AE8ED5759E7EEA80DBD8D2C3 /* JournalTheme.swift */, 9A2C979EC567C1E8B8E6F46A /* ReviewDashboardView.swift */, 949CEB36956531D276242A4C /* ReviewEditorView.swift */, 05129D2811E1E3D90E0BF909 /* SessionEditorView.swift */, 78D55A20DCCCA71561FD424B /* TaskDetailView.swift */, E91A65E49C56C755F16CE2E7 /* TaskFormView.swift */, B570458F9B863E999AC5AE24 /* TaskListView.swift */, C9A47974306EC5A9065BCFE4 /* JournalModels.swift */, 8B26358CA9F9D66046FD01E8 /* TaskService.swift */, DA17D4EDEC95065209D32CD7 /* TaskTimerSnapshot.swift */, 9463F9240FE05A53929B32A0 /* TimeMetrics.swift */, EAF1D17DBFFD9876C5AE935B /* TaskTimerActivityAttributes.swift */, E43F435F35E0F60D6B2787D2 /* TaskTimerWidget.swift */, E3F9C2E684D22C2A0B48F524 /* LiveActivityUITests.swift */, 92BD1619D0C40CCBD358CA5A /* TimeJournalUITests.swift */, 7A5CCB0147A1F44705D7DBD4 /* Assets.xcassets */, CE004D0A1A2B995EDCBBEB1B /* Info.plist */, 615B463D1028E4E24B674CF7 /* Products */,);
+			children = (A322308DE0CB6E82792C0A93 /* TaskTimerLiveActivity.swift */, C25AF505240A873E049F4526 /* TimeJournalApp.swift */, 792ABF0C833CA23FFFFC5C89 /* TaskListViewModel.swift */, AE8ED5759E7EEA80DBD8D2C3 /* JournalTheme.swift */, 9A2C979EC567C1E8B8E6F46A /* ReviewDashboardView.swift */, 949CEB36956531D276242A4C /* ReviewEditorView.swift */, 05129D2811E1E3D90E0BF909 /* SessionEditorView.swift */, 78D55A20DCCCA71561FD424B /* TaskDetailView.swift */, E91A65E49C56C755F16CE2E7 /* TaskFormView.swift */, B570458F9B863E999AC5AE24 /* TaskListView.swift */, C9A47974306EC5A9065BCFE4 /* JournalModels.swift */, 8B26358CA9F9D66046FD01E8 /* TaskService.swift */, DA17D4EDEC95065209D32CD7 /* TaskTimerSnapshot.swift */, 9463F9240FE05A53929B32A0 /* TimeMetrics.swift */, EAF1D17DBFFD9876C5AE935B /* TaskTimerActivityAttributes.swift */, 47427907E8B817CAF49347E0 /* TaskTimerLockScreenView.swift */, E43F435F35E0F60D6B2787D2 /* TaskTimerWidget.swift */, E3F9C2E684D22C2A0B48F524 /* LiveActivityUITests.swift */, 92BD1619D0C40CCBD358CA5A /* TimeJournalUITests.swift */, 7A5CCB0147A1F44705D7DBD4 /* Assets.xcassets */, CE004D0A1A2B995EDCBBEB1B /* Info.plist */, 615B463D1028E4E24B674CF7 /* Products */,);
 			sourceTree = "<group>";
 		};
 		615B463D1028E4E24B674CF7 /* Products */ = {
@@ -250,7 +260,7 @@
 		94614C6D967DC2C9CE640E19 /* Live Activity Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (080BFEFDB0B578D0C647E99B /* TaskTimerWidget.swift in Sources */, 1EF6C1AD24510A13160AD279 /* TaskTimerActivityAttributes.swift in Sources */,);
+			files = (8F696A0934F8198C859D5BA7 /* TaskTimerLockScreenView.swift in Sources */, 080BFEFDB0B578D0C647E99B /* TaskTimerWidget.swift in Sources */, 1EF6C1AD24510A13160AD279 /* TaskTimerActivityAttributes.swift in Sources */,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		696DC0E91D5D4765F9270FC9 /* Embed Live Activity */ = {
@@ -369,7 +379,7 @@
 			  ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 			  ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 			  CODE_SIGN_STYLE = Automatic;
-			  CURRENT_PROJECT_VERSION = 4;
+			  CURRENT_PROJECT_VERSION = 5;
 			  DEVELOPMENT_TEAM = 2GUU4AYA8Q;
 			  GENERATE_INFOPLIST_FILE = YES;
 			  INFOPLIST_KEY_CFBundleDisplayName = "工时手记";
@@ -409,7 +419,7 @@
 			buildSettings = {
 			  APPLICATION_EXTENSION_API_ONLY = YES;
 			  CODE_SIGN_STYLE = Automatic;
-			  CURRENT_PROJECT_VERSION = 4;
+			  CURRENT_PROJECT_VERSION = 5;
 			  DEVELOPMENT_TEAM = 2GUU4AYA8Q;
 			  GENERATE_INFOPLIST_FILE = YES;
 			  INFOPLIST_FILE = LiveActivity/Info.plist;
@@ -439,7 +449,7 @@
 			  ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 			  ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 			  CODE_SIGN_STYLE = Automatic;
-			  CURRENT_PROJECT_VERSION = 4;
+			  CURRENT_PROJECT_VERSION = 5;
 			  DEVELOPMENT_TEAM = 2GUU4AYA8Q;
 			  GENERATE_INFOPLIST_FILE = YES;
 			  INFOPLIST_KEY_CFBundleDisplayName = "工时手记";
@@ -479,7 +489,7 @@
 			buildSettings = {
 			  APPLICATION_EXTENSION_API_ONLY = YES;
 			  CODE_SIGN_STYLE = Automatic;
-			  CURRENT_PROJECT_VERSION = 4;
+			  CURRENT_PROJECT_VERSION = 5;
 			  DEVELOPMENT_TEAM = 2GUU4AYA8Q;
 			  GENERATE_INFOPLIST_FILE = YES;
 			  INFOPLIST_FILE = LiveActivity/Info.plist;

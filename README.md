@@ -16,6 +16,8 @@
 
 灵动岛计时适用于 iOS 18+ 且支持灵动岛的 iPhone。开始任务后切到主屏幕或其他 App，显示主题紫色 ▶ 图标和自动更新的 `HH:mm` 有效工时。暂停后显示 ⏸ 并保留时长，继续后接着计时，完成或放弃后关闭。验收对象为小猫图标的 `com.evanna.timejournal2`；验证范围见 [灵动岛验收记录](docs/verification/2026-11-23-dynamic-island-fix.md)。
 
+锁屏实时活动采用已确认的 B「工时优先」卡片：深紫背景、大号实际用时，同时显示任务名称、计时/暂停状态及预计用时。时间均为 `HH:mm`，实际用时不计暂停，名称修改同步更新。复用本地实时活动，不发送普通推送通知；首次出现时可由 iOS 显示实时活动授权提示。实现与验证范围见 [锁屏卡片记录](docs/verification/2026-11-23-lock-screen-card-b.md)。
+
 本地数据库打开失败时，App 显示错误并停止写入，不会清空旧记录或自动创建空数据库冒充恢复成功。删除任务会在确认后删除关联时段和复盘。
 
 ## 开发验证
@@ -24,6 +26,8 @@
 swift test --package-path Core
 xcodebuild -project TimeJournal.xcodeproj -scheme TimeJournal -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 xcodebuild -project TimeJournal.xcodeproj -scheme TimeJournal -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGNING_ALLOWED=NO test
+# 在已启动的 iPhone 模拟器中验证实际共享活动状态的兼容解码和格式：
+zsh Scripts/check_live_activity_state.sh SIMULATOR_UDID
 ```
 
 核心逻辑位于 `Core/Sources/TimeJournalCore/Models` 和 `Services`，可在 macOS 上运行独立磁盘持久化与业务测试。App 的页面与视图模型在 `App/Views`、`App/ViewModels`。`UITests` 默认使用独立内存数据；进程重启测试使用独立命名的磁盘测试库，均不接触正常使用的数据库。新增 Swift 文件后运行 `python3 Scripts/generate_project.py` 更新工程引用。设计与需求追踪见 `docs/plans/2026-10-28-time-journal.md`，实际验证见 `docs/verification/2026-11-01-acceptance.md`。

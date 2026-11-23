@@ -185,7 +185,7 @@ def configuration(name: str, kind: str) -> None:
             'ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;',
             'ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;',
             'CODE_SIGN_STYLE = Automatic;',
-            'CURRENT_PROJECT_VERSION = 4;',
+            'CURRENT_PROJECT_VERSION = 5;',
             f'DEVELOPMENT_TEAM = {development_team};',
             'GENERATE_INFOPLIST_FILE = YES;',
             'INFOPLIST_KEY_CFBundleDisplayName = "工时手记";',
@@ -207,7 +207,7 @@ def configuration(name: str, kind: str) -> None:
         settings = [
             'APPLICATION_EXTENSION_API_ONLY = YES;',
             'CODE_SIGN_STYLE = Automatic;',
-            'CURRENT_PROJECT_VERSION = 4;',
+            'CURRENT_PROJECT_VERSION = 5;',
             f'DEVELOPMENT_TEAM = {development_team};',
             'GENERATE_INFOPLIST_FILE = YES;',
             'INFOPLIST_FILE = LiveActivity/Info.plist;',

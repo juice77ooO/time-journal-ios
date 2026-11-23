@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>工时手记 · 锁屏实时活动方案审查</title>
+  <style>
+    :root { color-scheme:light; --paper:#f6f5f1; --ink:#252329; --muted:#747178; --line:#dedcd7; --purple:#7450e9; --native:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--native); -webkit-font-smoothing:antialiased; }
+    button,select { font:inherit; }
+    button,select,a { -webkit-tap-highlight-color:transparent; }
+    button { cursor:pointer; }
+    button:focus-visible,select:focus-visible,a:focus-visible { outline:3px solid #8866ec; outline-offset:4px; }
+    button { touch-action:manipulation; }
+    .page { max-width:1380px; margin:auto; padding:34px 48px 28px; }
+    .masthead { display:flex; align-items:center; justify-content:space-between; padding-bottom:20px; border-bottom:1px solid var(--line); font-size:12px; letter-spacing:.08em; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:650; letter-spacing:.12em; }
+    .brand-mark { width:22px; height:22px; border:1.5px solid var(--purple); border-radius:50%; position:relative; }
+    .brand-mark::before { content:""; position:absolute; width:1.5px; height:7px; top:3px; left:9px; background:var(--purple); }
+    .brand-mark::after { content:""; position:absolute; width:6px; height:1.5px; left:9px; top:10px; background:var(--purple); transform:rotate(24deg); transform-origin:left; }
+    .edition { color:var(--muted); font-size:11px; }
+    .intro { display:flex; justify-content:space-between; align-items:end; gap:36px; padding:28px 0 27px; }
+    .eyebrow { margin:0 0 12px; font-size:11px; font-weight:650; color:var(--purple); letter-spacing:.14em; }
+    h1 { font-family:"Songti SC","STSong",serif; font-weight:500; font-size:38px; letter-spacing:-.03em; margin:0; line-height:1.3; }
+    .intro-note { max-width:300px; font-size:13px; line-height:1.8; color:var(--muted); margin:0 0 3px; }
+    .intro-note strong { color:var(--ink); font-weight:550; }
+    .toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:14px 26px; padding:15px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+    .control { display:flex; align-items:center; gap:10px; }
+    .control-label { color:var(--muted); font-size:12px; white-space:nowrap; }
+    .segmented { display:flex; padding:3px; border-radius:9px; background:#eae8e3; gap:2px; }
+    .segmented button { min-height:34px; padding:6px 14px; border:0; border-radius:6px; color:#6d6972; background:transparent; font-size:12px; }
+    .segmented button[aria-pressed="true"] { background:#fff; box-shadow:0 1px 3px #29252b12; color:var(--ink); }
+    select { color:var(--ink); font-size:12px; padding:8px 28px 8px 10px; border:1px solid #d5d2cd; border-radius:7px; background:transparent; min-height:38px; }
+    .check { display:flex; gap:7px; align-items:center; font-size:12px; cursor:pointer; min-height:38px; }
+    .check input { accent-color:var(--purple); width:15px; height:15px; }
+    .toolbar-note { margin-left:auto; color:var(--muted); font-size:11px; white-space:nowrap; }
+    .comparison { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:38px; margin-top:27px; }
+    .proposal { min-width:0; }
+    .proposal-heading { display:flex; align-items:center; gap:10px; margin-bottom:17px; }
+    .letter { font-family:Georgia,serif; font-size:27px; line-height:1; color:#9a949f; }
+    h2 { font-size:16px; margin:0; font-weight:600; letter-spacing:.01em; }
+    .recommended { margin-left:auto; font-size:10px; color:#6b4bc0; border:1px solid #d9cdee; border-radius:4px; padding:3px 6px; }
+    .phone { width:100%; max-width:365px; aspect-ratio:393/620; overflow:hidden; position:relative; border-radius:43px; background:#252329; margin:0 auto; box-shadow:0 19px 29px -22px #35303e80,0 0 0 1px #38353b; }
+    .phone::after { content:""; position:absolute; inset:0; border:6px solid #302d34; border-radius:43px; pointer-events:none; z-index:10; }
+    .phone-stage { position:absolute; top:0; left:0; width:393px; height:620px; transform:scale(var(--phone-scale,1)); transform-origin:top left; overflow:hidden; border-radius:46px; background:#c1b2be; isolation:isolate; }
+    .wallpaper { position:absolute; inset:0; z-index:-1; background:radial-gradient(ellipse 125% 95% at -20% 10%,#e4d6d2 5%,#c9b4be 45%,transparent 46%),radial-gradient(ellipse 130% 110% at 115% 100%,#8d819e 5%,#ad95ac 57%,transparent 58%),linear-gradient(140deg,#b9aabd,#d6bec6 65%,#968ca8); }
+    .wallpaper::after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse 115% 70% at 100% 100%,transparent 78%,#ffffff17 79%,transparent 81%); }
+    .dark-wallpaper .wallpaper { background:radial-gradient(ellipse 125% 95% at -20% 10%,#615362 5%,#443a53 45%,transparent 46%),radial-gradient(ellipse 130% 110% at 115% 100%,#1e213d 5%,#3b3655 57%,transparent 58%),linear-gradient(140deg,#312b47,#54435b 65%,#252b42); }
+    .hardware-island { position:absolute; top:16px; left:50%; transform:translateX(-50%); width:115px; height:32px; background:#18161c; border-radius:24px; }
+    .statusbar { position:absolute; top:25px; right:28px; display:flex; align-items:center; gap:6px; color:#fff; font-size:13px; }
+    .signal { display:flex; align-items:end; gap:2px; height:11px; }
+    .signal i { width:3px; background:currentColor; border-radius:1px; }
+    .signal i:nth-child(1) { height:4px; }.signal i:nth-child(2) { height:6px; }.signal i:nth-child(3) { height:9px; }.signal i:nth-child(4) { height:11px; }
+    .battery { width:23px; height:11px; border:1px solid #ffffffb0; border-radius:3px; padding:2px; position:relative; }
+    .battery::before { content:""; display:block; background:#fff; height:100%; border-radius:1px; }
+    .battery::after { content:""; position:absolute; width:2px; height:5px; right:-4px; top:2px; background:#ffffffa0; border-radius:0 2px 2px 0; }
+    .lock { position:absolute; top:75px; left:50%; margin-left:-7px; color:#fff; width:15px; height:13px; border-radius:3px; background:currentColor; }
+    .lock::before { content:""; position:absolute; width:9px; height:9px; border:2px solid currentColor; border-bottom:0; border-radius:8px 8px 0 0; left:3px; top:-7px; }
+    .date { position:absolute; top:112px; width:100%; text-align:center; font-size:19px; font-weight:550; color:#fff; }
+    .clock { position:absolute; top:135px; width:100%; text-align:center; font-size:101px; font-weight:350; line-height:1.12; letter-spacing:-4px; color:#fff; font-variant-numeric:tabular-nums; }
+    .activity-card { position:absolute; left:11px; right:11px; bottom:130px; border-radius:28px; padding:16px; font-family:var(--native); font-variant-numeric:tabular-nums; }
+    .task-row { display:flex; align-items:start; gap:10px; min-width:0; }
+    .task-title { flex:1; min-width:0; font-size:16px; line-height:21px; font-weight:650; letter-spacing:-.2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .state { flex-shrink:0; display:flex; align-items:center; gap:4px; font-size:11px; line-height:16px; white-space:nowrap; padding:3px 7px; border-radius:7px; font-weight:600; }
+    .state-icon { font-size:10px; width:10px; text-align:center; }
+    .metric-label { font-size:12px; line-height:16px; font-weight:500; }
+    .metric-value { font-size:28px; line-height:33px; letter-spacing:-.7px; font-weight:600; white-space:nowrap; }
+    .metrics { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:13px; }
+    .card-a { color:#292530; background:#fbfafdf2; box-shadow:0 3px 15px #372c4a13; }
+    .card-a .state { color:#6842c2; background:#ede7fa; }
+    .card-a .metric-label { color:#726d7a; }
+    .card-a .actual .metric-value { color:#6d48ce; }
+    .card-a .estimate .metric-value { color:#38313f; font-size:25px; font-weight:500; }
+    .card-a .estimate { padding-left:19px; border-left:1px solid #e2ddea; }
+    .card-b { background:#231c35f7; color:#faf8ff; padding:15px 16px; box-shadow:0 6px 18px #1b13282c; }
+    .card-b .state { color:#d6c5ff; background:#ffffff0e; }
+    .card-b .metrics { margin-top:8px; grid-template-columns:1.35fr 1fr; align-items:end; }
+    .card-b .metric-label { color:#c1b8d2; }
+    .card-b .actual .metric-value { color:#d2bdff; font-size:45px; line-height:48px; letter-spacing:-1.5px; font-weight:550; }
+    .card-b .estimate { padding-bottom:3px; text-align:right; }
+    .card-b .estimate .metric-value { font-size:23px; line-height:29px; font-weight:500; }
+    .card-c { background:#f4f0f8f2; color:#302837; padding:14px 16px; box-shadow:0 3px 15px #372c4a13; }
+    .card-c .state { color:#6d48ce; padding-right:0; background:none; }
+    .card-c .metrics { margin-top:10px; gap:18px; }
+    .card-c .metric-label { color:#73697e; }
+    .card-c .metric-value { font-size:26px; line-height:30px; }
+    .card-c .actual { text-align:right; }
+    .card-c .actual .metric-value { color:#6d48ce; }
+    .comparison-caption { display:flex; align-items:center; justify-content:space-between; margin-top:7px; font-size:11px; line-height:14px; color:#776985; }
+    .comparison-caption .usage-text { color:#6d48ce; font-weight:600; }
+    .rail { height:4px; margin-top:5px; border-radius:4px; overflow:hidden; background:#ddd3eb; }
+    .rail-fill { height:100%; width:40%; background:#9270df; border-radius:4px; transition:width .25s ease; }
+    .is-paused .card-a .state { color:#625c6a; background:#ece9f0; }
+    .is-paused .card-b .state { color:#ded7e6; background:#ffffff12; }
+    .is-paused .card-c .state { color:#6f657b; }
+    .is-paused .rail-fill { background:#9d8eaf; }
+    .is-overrun .card-c .usage-text { color:#9b5a21; }
+    .is-overrun .rail-fill { background:#bd854b; }
+    .has-no-plan .estimate .metric-value { font-size:18px; letter-spacing:0; line-height:33px; }
+    .has-no-plan .rail { visibility:hidden; }
+    .has-no-plan .comparison-caption .usage-text { color:#776985; }
+    .large-type .task-title { font-size:18px; line-height:23px; }
+    .large-type .state { font-size:12px; line-height:18px; }
+    .large-type .metric-label { font-size:14px; line-height:18px; }
+    .large-type .card-a .metric-value { font-size:30px; line-height:35px; }
+    .large-type .card-a .estimate .metric-value { font-size:27px; }
+    .large-type .card-b .actual .metric-value { font-size:47px; line-height:50px; }
+    .large-type .card-b .estimate .metric-value { font-size:25px; }
+    .large-type .card-c .metrics { margin-top:8px; }
+    .large-type .card-c { padding-top:13px; padding-bottom:13px; }
+    .large-type .card-c .metric-value { font-size:28px; line-height:32px; }
+    .large-type .comparison-caption { font-size:12px; line-height:15px; margin-top:6px; }
+    .large-type.has-no-plan .estimate .metric-value { font-size:20px; }
+    .system-actions { position:absolute; left:38px; right:38px; bottom:45px; display:flex; justify-content:space-between; color:#fff; }
+    .system-action { width:43px; height:43px; border-radius:50%; display:grid; place-items:center; background:#45374938; }
+    .system-action svg { width:19px; height:19px; fill:currentColor; }
+    .home-indicator { position:absolute; width:135px; height:5px; border-radius:5px; background:#ffffffe6; bottom:15px; left:50%; transform:translateX(-50%); }
+    .design-notes { margin:24px 0 17px; padding:0; list-style:none; font-size:12px; line-height:1.8; }
+    .design-notes li { display:grid; grid-template-columns:37px 1fr; gap:8px; margin:5px 0; }
+    .design-notes span { color:#8a818e; }
+    .design-notes strong { font-weight:500; color:#514a58; }
+    .select-design { display:flex; align-items:center; justify-content:space-between; width:100%; padding:11px 0; border:0; border-top:1px solid #d9d4de; border-bottom:1px solid #d9d4de; color:#5d526b; background:transparent; font-size:12px; text-align:left; }
+    .select-design .arrow { font-size:18px; color:#9c91a7; }
+    .select-design[aria-pressed="true"] { border-color:var(--purple); color:#6842c2; }
+    .select-design[aria-pressed="true"] .arrow { color:var(--purple); }
+    .selection { display:flex; justify-content:space-between; align-items:center; gap:22px; margin-top:31px; padding:19px 0; border-bottom:1px solid var(--line); border-top:1px solid var(--line); }
+    .selection p { margin:0; font-size:13px; line-height:1.8; }
+    .selection small { display:block; font-size:11px; color:var(--muted); }
+    .selection-key { font-family:Georgia,serif; color:var(--purple); font-size:30px; white-space:nowrap; }
+    .footnotes { display:grid; grid-template-columns:1.3fr 1fr; gap:50px; padding-top:22px; }
+    .footnotes h3 { font-size:11px; font-weight:650; margin:0 0 8px; color:#554b5f; }
+    .footnotes p { font-size:11px; line-height:1.9; color:var(--muted); margin:0; }
+    .footnotes a { color:#6a5681; text-decoration-color:#c6bad2; text-underline-offset:3px; }
+    .revision { font-size:10px; color:#a198a9; display:flex; justify-content:space-between; margin-top:26px; }
+    @media(min-width:1500px) { .page { padding-top:42px; }.comparison { gap:52px; } }
+    @media(max-width:1100px) { .page { padding:26px 30px; }.comparison { gap:24px; }.toolbar-note { display:none; }h1 { font-size:33px; }.phone { border-radius:36px; }.phone::after { border-radius:36px; } }
+    @media(max-width:760px) { .page { padding:22px 22px 28px; }.intro { display:block; padding:25px 0; }h1 span { display:block; }.intro-note { margin-top:16px; max-width:100%; }.edition { font-size:10px; }.toolbar { gap:9px 18px; }.comparison { grid-template-columns:1fr; gap:36px; margin-top:25px; }.proposal { max-width:420px; margin:auto; width:100%; }.phone { max-width:365px; border-radius:43px; }.phone::after { border-radius:43px; }.proposal-heading { margin-bottom:16px; }.design-notes { margin-top:22px; }.footnotes { grid-template-columns:1fr; gap:20px; }.selection { align-items:start; }.selection-key { font-size:25px; }.check { min-height:36px; } }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+    @media print { .page { padding:15px; max-width:none; }.toolbar,.select-design,.selection,.revision { display:none; }.comparison { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }.proposal { break-inside:avoid; }.phone { max-width:270px; print-color-adjust:exact; -webkit-print-color-adjust:exact; }.intro { padding:18px 0; }.footnotes { margin-top:20px; } }
+  </style>
+</head>
+<body>
+<main class="page">
+  <header class="masthead">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>工时手记</div>
+    <div class="edition">锁屏实时活动 / 设计审查 · 01</div>
+  </header>
+  <section class="intro" aria-labelledby="page-title">
+    <div><p class="eyebrow">三种信息层级 · 同一项任务</p><h1 id="page-title"><span>点亮屏幕，</span><span>看见当前任务。</span></h1></div>
+    <p class="intro-note">为正在记录工时的你设计。无需解锁，看到<strong>在做什么、是否计时、预计多久、已经用了多久</strong>。</p>
+  </section>
+  <section class="toolbar" aria-label="统一切换三个方案的预览内容">
+    <div class="control"><span class="control-label" id="state-label">任务状态</span><div class="segmented" role="group" aria-labelledby="state-label"><button type="button" data-state="running" aria-pressed="true">▶ 计时中</button><button type="button" data-state="paused" aria-pressed="false">⏸ 已暂停</button></div></div>
+    <label class="control"><span class="control-label">内容场景</span><select id="scenario"><option value="normal">正常用时</option><option value="overrun">超出预计</option><option value="long">较长任务名</option><option value="no-plan">未设置预计用时</option></select></label>
+    <label class="check"><input id="dark-wallpaper" type="checkbox">深色壁纸</label>
+    <label class="check"><input id="large-type" type="checkbox">放大文字</label>
+    <span class="toolbar-note">示例数据 · HH:mm = 小时:分钟</span>
+  </section>
+
+  <section class="comparison" aria-label="三个卡片方案对比">
+    <article class="proposal" id="proposal-a">
+      <div class="proposal-heading"><span class="letter">A</span><h2>任务优先</h2><span class="recommended">推荐</span></div>
+      <div class="phone" aria-label="方案 A 的锁屏预览"><div class="phone-stage">
+        <div class="wallpaper"></div><div class="hardware-island" aria-hidden="true"></div><div class="statusbar" aria-hidden="true"><span class="signal"><i></i><i></i><i></i><i></i></span><span class="battery"></span></div>
+        <div class="lock" aria-hidden="true"></div><div class="date">11月23日 星期一</div><div class="clock">09:41</div>
+        <section class="activity-card card-a" aria-label="任务优先卡片">
+          <div class="task-row"><div class="task-title"></div><div class="state"><span class="state-icon" aria-hidden="true">▶</span><span class="state-text">计时中</span></div></div>
+          <div class="metrics"><div class="actual"><div class="metric-label">实际用时</div><div class="metric-value elapsed"></div></div><div class="estimate"><div class="metric-label">预计用时</div><div class="metric-value planned"></div></div></div>
+        </section>
+        <div class="system-actions" aria-hidden="true"><span class="system-action"><svg viewBox="0 0 24 24"><path d="M8 2h8v3H8zm-1 4h10v3l-3 4v8H10v-8L7 9zm4 9v4h2v-4z"/></svg></span><span class="system-action"><svg viewBox="0 0 24 24"><path d="M8 5l2-3h4l2 3h4a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2zm4 3a5 5 0 100 10 5 5 0 000-10zm0 2a3 3 0 110 6 3 3 0 010-6z"/></svg></span></div><div class="home-indicator" aria-hidden="true"></div>
+      </div></div>
+      <ul class="design-notes"><li><span>先看到</span><strong>任务名称与状态，再看两项用时。</strong></li><li><span>视觉</span><strong>浅底、清晰分组，紫色突出实际用时。</strong></li><li><span>取舍</span><strong>四项信息最均衡，时间没有 B 醒目。</strong></li></ul>
+      <button type="button" class="select-design" data-design="A" aria-pressed="false"><span>标记方案 A</span><span class="arrow" aria-hidden="true">↗</span></button>
+    </article>
+
+    <article class="proposal" id="proposal-b">
+      <div class="proposal-heading"><span class="letter">B</span><h2>工时优先</h2></div>
+      <div class="phone" aria-label="方案 B 的锁屏预览"><div class="phone-stage">
+        <div class="wallpaper"></div><div class="hardware-island" aria-hidden="true"></div><div class="statusbar" aria-hidden="true"><span class="signal"><i></i><i></i><i></i><i></i></span><span class="battery"></span></div>
+        <div class="lock" aria-hidden="true"></div><div class="date">11月23日 星期一</div><div class="clock">09:41</div>
+        <section class="activity-card card-b" aria-label="工时优先卡片">
+          <div class="task-row"><div class="task-title"></div><div class="state"><span class="state-icon" aria-hidden="true">▶</span><span class="state-text">计时中</span></div></div>
+          <div class="metrics"><div class="actual"><div class="metric-label">实际用时</div><div class="metric-value elapsed"></div></div><div class="estimate"><div class="metric-label">预计用时</div><div class="metric-value planned"></div></div></div>
+        </section>
+        <div class="system-actions" aria-hidden="true"><span class="system-action"><svg viewBox="0 0 24 24"><path d="M8 2h8v3H8zm-1 4h10v3l-3 4v8H10v-8L7 9zm4 9v4h2v-4z"/></svg></span><span class="system-action"><svg viewBox="0 0 24 24"><path d="M8 5l2-3h4l2 3h4a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2zm4 3a5 5 0 100 10 5 5 0 000-10zm0 2a3 3 0 110 6 3 3 0 010-6z"/></svg></span></div><div class="home-indicator" aria-hidden="true"></div>
+      </div></div>
+      <ul class="design-notes"><li><span>先看到</span><strong>大号实际用时，适合频繁查看工时。</strong></li><li><span>视觉</span><strong>深紫底与淡紫数字，延续灵动岛气质。</strong></li><li><span>取舍</span><strong>时间最醒目，任务与预计用时相对次要。</strong></li></ul>
+      <button type="button" class="select-design" data-design="B" aria-pressed="false"><span>标记方案 B</span><span class="arrow" aria-hidden="true">↗</span></button>
+    </article>
+
+    <article class="proposal" id="proposal-c">
+      <div class="proposal-heading"><span class="letter">C</span><h2>计划对照</h2></div>
+      <div class="phone" aria-label="方案 C 的锁屏预览"><div class="phone-stage">
+        <div class="wallpaper"></div><div class="hardware-island" aria-hidden="true"></div><div class="statusbar" aria-hidden="true"><span class="signal"><i></i><i></i><i></i><i></i></span><span class="battery"></span></div>
+        <div class="lock" aria-hidden="true"></div><div class="date">11月23日 星期一</div><div class="clock">09:41</div>
+        <section class="activity-card card-c" aria-label="计划对照卡片">
+          <div class="task-row"><div class="task-title"></div><div class="state"><span class="state-icon" aria-hidden="true">▶</span><span class="state-text">计时中</span></div></div>
+          <div class="metrics"><div class="estimate"><div class="metric-label">预计用时</div><div class="metric-value planned"></div></div><div class="actual"><div class="metric-label">实际用时</div><div class="metric-value elapsed"></div></div></div>
+          <div class="comparison-caption"><span>用时对照</span><span class="usage-text"></span></div><div class="rail" aria-hidden="true"><div class="rail-fill"></div></div>
+        </section>
+        <div class="system-actions" aria-hidden="true"><span class="system-action"><svg viewBox="0 0 24 24"><path d="M8 2h8v3H8zm-1 4h10v3l-3 4v8H10v-8L7 9zm4 9v4h2v-4z"/></svg></span><span class="system-action"><svg viewBox="0 0 24 24"><path d="M8 5l2-3h4l2 3h4a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2zm4 3a5 5 0 100 10 5 5 0 000-10zm0 2a3 3 0 110 6 3 3 0 010-6z"/></svg></span></div><div class="home-indicator" aria-hidden="true"></div>
+      </div></div>
+      <ul class="design-notes"><li><span>先看到</span><strong>预计与实际并列，用时占比辅助判断。</strong></li><li><span>视觉</span><strong>淡紫底、双列数字和一条细用时条。</strong></li><li><span>取舍</span><strong>对照最直观，信息密度略高于 A。</strong></li></ul>
+      <button type="button" class="select-design" data-design="C" aria-pressed="false"><span>标记方案 C</span><span class="arrow" aria-hidden="true">↗</span></button>
+    </article>
+  </section>
+
+  <section class="selection" aria-label="方案标记结果">
+    <div><p id="selection-text" aria-live="polite">建议从 A 开始：四项信息均衡，先认出任务，再确认工时。</p><small>标记仅用于本页比较。请在聊天中确认 A / B / C，或提出修改意见，再开发原生卡片。</small></div><div class="selection-key" id="selection-key" aria-hidden="true">A / B / C</div>
+  </section>
+  <footer>
+    <div class="footnotes">
+      <div><h3>三个方案共用的行为</h3><p>实际用时按有效工作时段累计，暂停不增加；小时:分钟与灵动岛一致。完成或放弃后移除；任务未开始时不显示。长名称最多两行，未设置预计用时则如实标明。C 的细条表示实际用时占预计用时的比例，不代表任务完成进度。</p></div>
+      <div><h3>UX 自检与验证范围</h3><p>路径为点亮屏幕后直接查看，三种层级均保留四项信息。已检查桌面、手机窄屏等 36 种排版组合，卡片高度 116–160 pt。壁纸与系统区域仅作场景示意；原生锁屏、动态字体、VoiceOver、常亮显示及真实用户阅读效率待后续验证。布局依据 <a href="https://developer.apple.com/design/human-interface-guidelines/live-activities#Lock-Screen-presentation" target="_blank" rel="noreferrer">Apple Live Activities 指南 ↗</a>。</p></div>
+    </div>
+    <div class="revision"><span>工时手记 · 小猫抱钟版</span><span>2026.11.23 / HTML 方案，尚未开发原生卡片</span></div>
+  </footer>
+</main>
+<script>
+  'use strict';
+  const scenarios = {
+    normal:{title:'整理产品需求与交互方案',elapsed:18,planned:45},
+    overrun:{title:'整理产品需求与交互方案',elapsed:58,planned:45},
+    long:{title:'整理产品需求与交互方案，补充异常流程及验收标准',elapsed:18,planned:45},
+    'no-plan':{title:'整理产品需求与交互方案',elapsed:18,planned:null}
+  };
+  let currentState = 'running';
+  const hhmm = minutes => `${String(Math.floor(minutes/60)).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`;
+  function render() {
+    const data = scenarios[document.querySelector('#scenario').value];
+    document.body.classList.toggle('dark-wallpaper',document.querySelector('#dark-wallpaper').checked);
+    document.body.classList.toggle('large-type',document.querySelector('#large-type').checked);
+    document.body.classList.toggle('is-paused',currentState==='paused');
+    document.body.classList.toggle('is-overrun',data.planned!==null&&data.elapsed>data.planned);
+    document.body.classList.toggle('has-no-plan',data.planned===null);
+    document.querySelectorAll('.task-title').forEach(el=>{ el.textContent=data.title; el.title=data.title; });
+    document.querySelectorAll('.elapsed').forEach(el=>{el.textContent=hhmm(data.elapsed);});
+    document.querySelectorAll('.planned').forEach(el=>{el.textContent=data.planned===null?'未设置':hhmm(data.planned);});
+    document.querySelectorAll('.state-text').forEach(el=>{el.textContent=currentState==='running'?'计时中':'已暂停';});
+    document.querySelectorAll('.state-icon').forEach(el=>{el.textContent=currentState==='running'?'▶':'⏸';});
+    document.querySelectorAll('[data-state]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.state===currentState)));
+    const ratio = data.planned===null ? 0 : data.elapsed/data.planned;
+    document.querySelector('.rail-fill').style.width=`${Math.min(ratio*100,100)}%`;
+    document.querySelector('.usage-text').textContent=data.planned===null?'未设置预计用时':ratio>1?`超出预计 ${hhmm(data.elapsed-data.planned)}`:`已用预计的 ${Math.round(ratio*100)}%`;
+  }
+  document.querySelectorAll('[data-state]').forEach(el=>el.addEventListener('click',()=>{currentState=el.dataset.state;render();}));
+  document.querySelectorAll('#scenario,#dark-wallpaper,#large-type').forEach(el=>el.addEventListener('change',render));
+  const names={A:'任务优先',B:'工时优先',C:'计划对照'};
+  document.querySelectorAll('[data-design]').forEach(button=>button.addEventListener('click',()=>{
+    const design=button.dataset.design;
+    document.querySelectorAll('[data-design]').forEach(el=>{
+      const selected=el===button;
+      el.setAttribute('aria-pressed',String(selected));
+      el.querySelector('span').textContent=selected?`已标记方案 ${design}`:`标记方案 ${el.dataset.design}`;
+      el.querySelector('.arrow').textContent=selected?'✓':'↗';
+    });
+    document.querySelector('#selection-text').textContent=`已标记 ${design} · ${names[design]}。确认前仍可切换状态与内容场景比较。`;
+    document.querySelector('#selection-key').textContent=design;
+  }));
+  const resize = new ResizeObserver(entries=>entries.forEach(entry=>entry.target.style.setProperty('--phone-scale',entry.contentRect.width/393)));
+  document.querySelectorAll('.phone').forEach(el=>resize.observe(el));
+  const params=new URLSearchParams(location.search);
+  if(scenarios[params.get('scenario')]) document.querySelector('#scenario').value=params.get('scenario');
+  if(params.get('state')==='paused') currentState='paused';
+  document.querySelector('#dark-wallpaper').checked=params.get('dark')==='1';
+  document.querySelector('#large-type').checked=params.get('large')==='1';
+  render();
+</script>
+</body>
+</html>

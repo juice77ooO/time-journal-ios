@@ -1,0 +1,23 @@
+{
+  "testedAppSHA256": "c118e46b6fec09c2dd8de8094a2d84828494ba288b4807640c24ae797d6250b8",
+  "devices": [
+    {
+      "device": "801E3639-E885-4745-93C0-1CA1F128A141",
+      "runtime": "iOS 26.3",
+      "bundleID": "com.evanna.timejournal2",
+      "build": "5",
+      "appSHA256": "c118e46b6fec09c2dd8de8094a2d84828494ba288b4807640c24ae797d6250b8",
+      "normalDatabaseAndWALPreserved": true,
+      "allDatabaseFilesIdentical": true
+    },
+    {
+      "device": "7A0F4CE8-E633-4647-A72D-5705BA338345",
+      "runtime": "iOS 26.1",
+      "bundleID": "com.evanna.timejournal2",
+      "build": "5",
+      "appSHA256": "c118e46b6fec09c2dd8de8094a2d84828494ba288b4807640c24ae797d6250b8",
+      "normalDatabaseAndWALPreserved": true,
+      "allDatabaseFilesIdentical": true
+    }
+  ]
+}

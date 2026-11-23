@@ -3,12 +3,16 @@ import Foundation
 /// Persisted work projected into a system-rendered timer, independent of refresh ticks.
 public struct TaskTimerSnapshot: Equatable, Sendable {
     public let taskID: UUID
+    public let title: String
+    public let estimatedMinutes: Int?
     public let isRunning: Bool
     public let closedSeconds: TimeInterval
     public let runningSince: Date?
 
     public init(task: TaskRecord, sessions: [WorkSession]) {
         taskID = task.id
+        title = task.title
+        estimatedMinutes = task.estimatedMinutes > 0 ? task.estimatedMinutes : nil
         isRunning = task.status == .running
         let ownSessions = sessions.filter { $0.taskID == task.id }
         runningSince = isRunning

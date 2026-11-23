@@ -598,3 +598,31 @@ private enum TestFailure: Error { case failed }
     #expect(!paused.isRunning)
     withExtendedLifetime(container) {}
 }
+
+@Test @MainActor func liveTimerSnapshotPublishesRenamedTaskAndOriginalEstimate() throws {
+    let (container, service) = try TestStorage.memory()
+    let base = Date(timeIntervalSince1970: 1_800_000_000)
+    let finish = base.addingTimeInterval(8 * 3600)
+    let task = try service.create(title: "整理需求", estimatedMinutes: 90,
+                                  plannedStartAt: base, plannedFinishAt: finish)
+    try service.start(task, at: base)
+    let original = TaskTimerSnapshot(task: task, sessions: try service.allSessions())
+    #expect(original.title == "整理需求")
+    #expect(original.estimatedMinutes == 90)
+    try service.update(task, title: "整理需求与验收标准", estimatedMinutes: 90,
+                       plannedStartAt: base, plannedFinishAt: finish)
+    let renamed = TaskTimerSnapshot(task: task, sessions: try service.allSessions())
+    #expect(renamed.title == "整理需求与验收标准")
+    #expect(renamed.estimatedMinutes == 90)
+    #expect(renamed != original)
+    #expect(renamed.elapsed(at: base.addingTimeInterval(61)) == 61)
+    withExtendedLifetime(container) {}
+}
+
+@Test @MainActor func liveTimerSnapshotDoesNotInferMissingEstimateFromDates() {
+    let base = Date(timeIntervalSince1970: 1_800_000_000)
+    let task = TaskRecord(title: "旧记录", plannedStartAt: base, estimatedMinutes: 0,
+                          plannedFinishAt: base.addingTimeInterval(3600))
+    let snapshot = TaskTimerSnapshot(task: task, sessions: [])
+    #expect(snapshot.estimatedMinutes == nil)
+}

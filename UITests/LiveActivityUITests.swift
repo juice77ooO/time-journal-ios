@@ -6,6 +6,10 @@ final class LiveActivityUITests: XCTestCase {
     @MainActor private var elapsed: XCUIElement { springboard.descendants(matching: .any)["island-elapsed"] }
     @MainActor private var running: XCUIElement { springboard.descendants(matching: .any)["island-running"] }
     @MainActor private var paused: XCUIElement { springboard.descendants(matching: .any)["island-paused"] }
+    @MainActor private var lockTitle: XCUIElement { springboard.descendants(matching: .any)["lock-task-title"] }
+    @MainActor private var lockState: XCUIElement { springboard.descendants(matching: .any)["lock-state"] }
+    @MainActor private var lockActual: XCUIElement { springboard.descendants(matching: .any)["lock-actual"] }
+    @MainActor private var lockEstimate: XCUIElement { springboard.descendants(matching: .any)["lock-estimate"] }
 
     @MainActor private func launch() throws {
         continueAfterFailure = false
@@ -29,10 +33,17 @@ final class LiveActivityUITests: XCTestCase {
         if hasCurrentTask {
             XCTAssertTrue(elapsed.waitForExistence(timeout: 10))
             capture("kitten-island-normal-store")
+            showNotificationCenter()
+            XCTAssertTrue(lockTitle.waitForExistence(timeout: 10))
+            XCTAssertTrue(lockState.exists)
+            XCTAssertTrue(lockActual.exists)
+            XCTAssertTrue(lockEstimate.exists)
         } else {
             XCTAssertTrue(elapsed.waitForNonExistence(timeout: 8))
+            showNotificationCenter()
+            XCTAssertTrue(lockTitle.waitForNonExistence(timeout: 5))
         }
-        app.activate()
+        activate()
     }
 
     @MainActor func testBackgroundIconsReflectTaskState() throws {
@@ -157,7 +168,130 @@ final class LiveActivityUITests: XCTestCase {
         XCTAssertTrue(elapsed.waitForNonExistence(timeout: 8), "完成当前任务后不能重新显示旧暂停任务")
     }
 
-    @MainActor private func create(_ name: String) {
+    @MainActor func testLockScreenCardBShowsTaskEstimateAndRenames() throws {
+        try launch()
+        let name = "整理产品需求与交互方案，补充异常流程及验收标准"
+        create(name, estimatedMinutes: "90")
+        app.buttons["开始"].tap()
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
+        showNotificationCenter()
+        expectLockCard(title: name, state: "计时中", time: "00:00", estimate: "01:30")
+        capture("card-b-running-long-title")
+        activate()
+        app.buttons["暂停"].tap()
+        XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
+        app.buttons["current-task-title"].tap()
+        app.buttons["编辑"].tap()
+        let title = app.textFields["任务名称"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        title.typeText("（已更新）")
+        app.buttons["收起键盘"].tap()
+        let renamedTitle = try XCTUnwrap(title.value as? String)
+        XCTAssertNotEqual(renamedTitle, name)
+        XCTAssertTrue(renamedTitle.contains("已更新"))
+        app.buttons["保存修改"].tap()
+        XCTAssertTrue(app.navigationBars["任务详情"].waitForExistence(timeout: 5))
+        app.buttons["关闭"].tap()
+        XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
+        showNotificationCenter()
+        expectLockCard(title: renamedTitle, state: "已暂停", time: "00:00", estimate: "01:30")
+        capture("card-b-paused-renamed")
+        activate()
+        finishCurrent()
+        showNotificationCenter()
+        XCTAssertTrue(lockTitle.waitForNonExistence(timeout: 8))
+        XCTAssertFalse(lockActual.exists)
+        capture("card-b-completed")
+    }
+
+    @MainActor func testLockScreenCardBCountsOnlyRunningTimeAndEndsOnAbandon() throws {
+        try launch()
+        create("锁屏计时验证", estimatedMinutes: "1")
+        app.buttons["开始"].tap()
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
+        showNotificationCenter()
+        expectLockCard(title: "锁屏计时验证", state: "计时中", time: "00:00", estimate: "00:01")
+        expectLockTime("00:01", timeout: 70)
+        capture("card-b-next-minute")
+        activate()
+        app.buttons["暂停"].tap()
+        XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
+        showNotificationCenter()
+        expectLockCard(title: "锁屏计时验证", state: "已暂停", time: "00:01", estimate: "00:01")
+        let deadline = Date().addingTimeInterval(61)
+        while Date() < deadline { Thread.sleep(forTimeInterval: 1) }
+        expectLockTime("00:01")
+        capture("card-b-pause-frozen")
+        activate()
+        app.buttons["继续"].tap()
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
+        showNotificationCenter()
+        expectLockCard(title: "锁屏计时验证", state: "计时中", time: "00:01", estimate: "00:01")
+        expectLockTime("00:02", timeout: 70)
+        XCTAssertTrue(lockState.label.contains("计时中"), "超出预计后仍按真实状态计时")
+        capture("card-b-over-estimate")
+        activate()
+        app.buttons["current-task-title"].tap()
+        XCTAssertTrue(app.navigationBars["任务详情"].waitForExistence(timeout: 5))
+        for _ in 0..<8 where !app.buttons["放弃任务"].isHittable { app.swipeUp() }
+        app.buttons["放弃任务"].tap()
+        app.buttons["放弃并保留记录"].tap()
+        showNotificationCenter()
+        XCTAssertTrue(lockTitle.waitForNonExistence(timeout: 8))
+        XCTAssertFalse(lockActual.exists)
+        capture("card-b-abandoned")
+    }
+
+    // Run with the simulator's largest content size for the accessibility layout check.
+    // Leave this isolated test activity available for the subsequent hardware-lock inspection.
+    @MainActor func testLockScreenCardBLayoutWithLongTitle() throws {
+        try launch()
+        let name = "整理产品需求与交互方案，补充异常流程及验收标准"
+        create(name, estimatedMinutes: "45")
+        app.buttons["开始"].tap()
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
+        showNotificationCenter()
+        expectLockCard(title: name, state: "计时中", time: "00:00", estimate: "00:45")
+        let bounds = [lockTitle.frame, lockState.frame, lockActual.frame, lockEstimate.frame]
+            .reduce(CGRect.null) { $0.union($1) }
+        XCTAssertLessThanOrEqual(bounds.height, 160)
+        XCTAssertGreaterThanOrEqual(bounds.minX, 0)
+        XCTAssertLessThanOrEqual(bounds.maxX, springboard.frame.width)
+        print("CARD_B_LAYOUT_BOUNDS: \(bounds)")
+        capture("card-b-long-title-large-type")
+    }
+
+    @MainActor private func showNotificationCenter() {
+        XCUIDevice.shared.press(.home)
+        let start = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.01))
+        let end = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.65))
+        start.press(forDuration: 0.1, thenDragTo: end)
+        // iOS can show its first-use consent inside the activity card.
+        let alwaysAllow = springboard.buttons["始终允许"]
+        let allow = springboard.buttons["允许"]
+        if alwaysAllow.waitForExistence(timeout: 1) {
+            alwaysAllow.tap()
+        } else if allow.exists {
+            allow.tap()
+        }
+    }
+
+    @MainActor private func expectLockCard(title: String, state: String, time: String, estimate: String) {
+        XCTAssertTrue(lockTitle.waitForExistence(timeout: 10), springboard.debugDescription)
+        XCTAssertEqual(lockTitle.label, title)
+        XCTAssertTrue(lockState.label.contains(state))
+        XCTAssertTrue(lockEstimate.label.contains("预计用时"))
+        XCTAssertTrue(lockEstimate.label.contains(estimate))
+        expectLockTime(time)
+    }
+
+    @MainActor private func expectLockTime(_ time: String, timeout: TimeInterval = 8) {
+        expectation(for: NSPredicate(format: "exists == true AND label CONTAINS %@", time), evaluatedWith: lockActual)
+        waitForExpectations(timeout: timeout)
+    }
+
+    @MainActor private func create(_ name: String, estimatedMinutes: String = "30") {
         app.buttons["新建任务"].firstMatch.tap()
         let title = app.textFields["任务名称"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
@@ -165,13 +299,21 @@ final class LiveActivityUITests: XCTestCase {
         title.typeText(name)
         let estimate = app.textFields["预计有效工时，分钟"]
         estimate.tap()
-        estimate.typeText("30")
+        estimate.typeText(estimatedMinutes)
         app.buttons["收起键盘"].tap()
-        app.buttons["保存任务"].tap()
+        let save = app.buttons["保存任务"]
+        for _ in 0..<6 {
+            if save.exists && save.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        save.tap()
         XCTAssertTrue(app.buttons["开始"].waitForExistence(timeout: 5))
     }
 
     @MainActor private func activate() {
+        // Dismiss Notification Center before returning to the existing task list.
+        XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
         expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: app.buttons["新建任务"].firstMatch)
