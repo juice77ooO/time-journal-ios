@@ -2,6 +2,8 @@
 
 对象：小猫抱钟图标，`com.evanna.timejournal2`，构建 **5**。用户已明确选择 [HTML 原稿](../design/lock-screen-review/index.html) 的 B 方案并要求开发。
 
+**结论：模拟器范围验收通过。** 已补齐真正设备锁屏的显示、运行更新和暂停保持证据；真机、VoiceOver 实机及长期常亮显示不在已通过范围内。
+
 ## 实现
 
 - 原生深紫卡片，大号淡紫等宽实际用时；任务名称最多两行，右侧 ▶ 计时中 / ⏸ 已暂停，右下方显示预计用时。
@@ -28,12 +30,22 @@
 | 最大辅助功能字号 + 长任务名 | 系统设置为 `accessibility-extra-extra-extra-large`，四项信息在屏幕内，信息联合边界高度约 118 pt |
 | iOS 26.1 兼容性 | 相同 Release 卡片的四项信息、暂停、改名及完成专项再次通过，实际运行 1 项 |
 | 不带测试参数的正常启动 | 只读用例通过：从既有正常库加载，根据实际当前任务验证系统卡片或无活动状态，最后返回正常任务页 |
+| 真正锁屏中的运行计时（iOS 26.3） | Device → Lock 后系统锁定状态为 1，两张截图间隔约 198 秒，实际从 `11:25` 增至 `11:28`，四项信息可见 |
+| 真正锁屏中的暂停保持（iOS 26.1） | 用户执行 Device → Lock 后系统锁定状态为 1，两张截图间隔约 530 秒，实际始终 `09:46`，预计 `00:35` 与已暂停状态可见 |
 
 核心日志：`/private/tmp/timejournal-lock-card-core.log`。共享状态检查：`zsh Scripts/check_live_activity_state.sh SIMULATOR_UDID`。
 
 Release 结果包：`/private/tmp/TimeJournalLockCardQuick2.xcresult`、`/private/tmp/TimeJournalLockCardLifecycle.xcresult`、`/private/tmp/TimeJournalLockCardLargeTypeFinal.xcresult`、`/private/tmp/TimeJournalLockCard26Compatibility.xcresult`、`/private/tmp/TimeJournalLockCardNormalStore.xcresult`。分别实际运行 1、2、1、1、1 项并通过；不把修正测试输入步骤前的失败结果计为通过。
 
 末尾新增了超长名称的活动载荷摘要，生命周期、计时文本与卡片布局代码未再修改。最终二进制在 `/private/tmp/TimeJournalLockCardFinal2.xcresult` 再次运行字段、暂停、名称更新和完成移除专项，实际 1 项通过；共享状态检查也重新通过。改名测试使用输入后的真实名称对照，避免依赖硬件键盘全选快捷键。
+
+## 真正锁屏补验
+
+- iOS 26.3：通过 Simulator 的 Device → Lock 及 Sleep/Wake 操作，分别读取 `com.apple.springboard.lockstate`，两次均为 1。实际帧缓冲截图的实际用时从 `11:25` 变为 `11:28`，预计 `00:02`、计时中状态和任务名称持续可见。
+- iOS 26.1：用户确认操作锁屏后，核对当前实际启动设备为 iOS 26.1。两次查询锁定状态均为 1，约 530 秒内 `09:46` 没有增加，预计 `00:35` 和已暂停状态保持。未更改该既有任务的状态。
+- 截图直接由 `simctl io ... screenshot` 读取设备帧缓冲并人工核对，没有将通知中心、HTML 或静态代码检查代替真正锁屏。时间间隔按截图文件时间记录，见 [原始核对数据](lock-screen-card-b-2026-11-23/hardware-lock-verification.json)。
+- iOS 26.1 截图下方保留的「始终允许」区域是系统实时活动确认，不是卡片新增的产品按钮。
+- 另有独立库暂停样本准备用例 `/private/tmp/TimeJournalLockCardHardwarePausedPreparation.xcresult`，实际 1 项通过。它仅用于准备，不计为真正锁屏通过证据；真正锁屏结论以上述锁定状态与截图为准。
 
 ## 安装与数据保护
 
@@ -53,11 +65,14 @@ iOS 26.1 与 iOS 26.3 两台 iPhone 17 Pro 模拟器均已安装最终构建 5�
 - [iOS 26.1 原生卡片](lock-screen-card-b-2026-11-23/card-b-running-long-title-ios26-1.png)
 - [完成后移除](lock-screen-card-b-2026-11-23/card-b-completed.png)
 - [放弃后移除](lock-screen-card-b-2026-11-23/card-b-abandoned.png)
+- [真正锁屏：运行开始对照](lock-screen-card-b-2026-11-23/hardware-running-before-ios26-3.png)
+- [真正锁屏：运行自动更新后](lock-screen-card-b-2026-11-23/hardware-running-after-ios26-3.png)
+- [真正锁屏：暂停开始对照](lock-screen-card-b-2026-11-23/hardware-paused-before-ios26-1.png)
+- [真正锁屏：暂停保持后](lock-screen-card-b-2026-11-23/hardware-paused-after-ios26-1.png)
 
 ## UX 自检及剩余验证
 
 - 用户路径：开始、暂停、继续、改名及结束沿用原有入口；卡片四项信息直接可见，无新增产品内操作。
 - 界面层级：实际用时为首要视觉内容，名称与状态明确，预计用时作为对照；长标题不挤占数字。
-- 已验证：上述核心、共享状态、Release 构建、真实系统通知中心与大字体布局检查。iOS 的首次「允许」及再次「始终允许」提示由系统控制，测试流程按真实提示处理。
-- 仍在完成：Simulator 设备菜单执行真正硬件锁屏后的独立截图检查。Mac 当前已锁定，电脑控制工具要求用户手动解锁，已请求用户解锁；不能以通知中心测试代替这一项。
+- 已验证：上述核心、共享状态、Release 构建、真实系统通知中心、大字体布局及真正设备锁屏的运行/暂停检查。四项信息均可直接读取，暂停不累计，结束操作有自动化移除证据。iOS 的首次「允许」及再次「始终允许」提示由系统控制。
 - 尚未验证：真机、VoiceOver 实机朗读、真实用户阅读速度与长时间常亮显示。当前不宣称以上项目验收通过。

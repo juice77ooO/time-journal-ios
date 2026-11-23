@@ -262,6 +262,20 @@ final class LiveActivityUITests: XCTestCase {
         capture("card-b-long-title-large-type")
     }
 
+    // Preparation only: the host must still lock the device and inspect its real framebuffer.
+    @MainActor func testPreparePausedCardForHardwareInspection() throws {
+        try launch()
+        create("方案B硬件锁屏暂停验证", estimatedMinutes: "45")
+        app.buttons["开始"].tap()
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
+        app.buttons["暂停"].tap()
+        XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(paused.waitForExistence(timeout: 10))
+        expectTime("00:00")
+        capture("card-b-before-hardware-lock-paused")
+    }
+
     @MainActor private func showNotificationCenter() {
         XCUIDevice.shared.press(.home)
         let start = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.01))

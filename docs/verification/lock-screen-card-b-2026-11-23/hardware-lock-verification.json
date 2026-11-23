@@ -1,0 +1,63 @@
+{
+  "scope": "iPhone simulator actual Lock Screen; images manually inspected, not Notification Center",
+  "running": {
+    "device": "801E3639-E885-4745-93C0-1CA1F128A141",
+    "runtime": "iOS 26.3",
+    "action": "Simulator Device > Lock; then Sleep/Wake",
+    "samples": [
+      {
+        "screenshot": "hardware-running-before-ios26-3.png",
+        "capturedAtUTC": "2026-11-23T07:07:06.324862+00:00",
+        "lockState": 1,
+        "taskTitleVisible": true,
+        "actual": "11:25",
+        "estimate": "00:02",
+        "state": "计时中"
+      },
+      {
+        "screenshot": "hardware-running-after-ios26-3.png",
+        "capturedAtUTC": "2026-11-23T07:10:24.605633+00:00",
+        "lockState": 1,
+        "taskTitleVisible": true,
+        "actual": "11:28",
+        "estimate": "00:02",
+        "state": "计时中"
+      }
+    ],
+    "elapsedSeconds": 198.28077101707458,
+    "result": "passed"
+  },
+  "paused": {
+    "device": "7A0F4CE8-E633-4647-A72D-5705BA338345",
+    "runtime": "iOS 26.1",
+    "action": "User performed Simulator Device > Lock",
+    "samples": [
+      {
+        "screenshot": "hardware-paused-before-ios26-1.png",
+        "capturedAtUTC": "2026-11-23T07:31:09.699661+00:00",
+        "lockState": 1,
+        "taskTitleVisible": true,
+        "actual": "09:46",
+        "estimate": "00:35",
+        "state": "已暂停"
+      },
+      {
+        "screenshot": "hardware-paused-after-ios26-1.png",
+        "capturedAtUTC": "2026-11-23T07:39:59.374240+00:00",
+        "lockState": 1,
+        "taskTitleVisible": true,
+        "actual": "09:46",
+        "estimate": "00:35",
+        "state": "已暂停"
+      }
+    ],
+    "elapsedSeconds": 529.674578666687,
+    "result": "passed",
+    "systemConsentVisible": true
+  },
+  "activeInstalledApp": {
+    "bundleID": "com.evanna.timejournal2",
+    "build": "5",
+    "sha256": "c118e46b6fec09c2dd8de8094a2d84828494ba288b4807640c24ae797d6250b8"
+  }
+}
