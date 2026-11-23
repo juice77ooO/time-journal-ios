@@ -6,6 +6,7 @@ import UIKit
 
 struct TaskTimerLiveActivity: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var systemColorScheme
     @Query private var tasks: [TaskRecord]
     @Query private var sessions: [WorkSession]
     @State private var controller = LiveTimerActivityController()
@@ -13,6 +14,7 @@ struct TaskTimerLiveActivity: ViewModifier {
     private struct Input: Equatable {
         let phase: ScenePhase
         let timer: TaskTimerSnapshot?
+        let usesDarkAppearance: Bool
     }
 
     private var timer: TaskTimerSnapshot? {
@@ -22,16 +24,16 @@ struct TaskTimerLiveActivity: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: Input(phase: scenePhase, timer: timer), initial: true) { _, input in
-                controller.apply(input.timer, isForeground: input.phase == .active)
+            .onChange(of: Input(phase: scenePhase, timer: timer, usesDarkAppearance: systemColorScheme == .dark), initial: true) { _, input in
+                controller.apply(input.timer, isForeground: input.phase == .active, usesDarkAppearance: input.usesDarkAppearance)
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-                controller.apply(timer, isForeground: true)
+                controller.apply(timer, isForeground: true, usesDarkAppearance: systemColorScheme == .dark)
             }
             .task {
                 guard #available(iOS 18.0, *) else { return }
                 for await _ in ActivityAuthorizationInfo().activityEnablementUpdates {
-                    controller.apply(timer, isForeground: scenePhase == .active)
+                    controller.apply(timer, isForeground: scenePhase == .active, usesDarkAppearance: systemColorScheme == .dark)
                 }
             }
             .alert("实时活动未开启", isPresented: Binding(get: { controller.error != nil }, set: { if !$0 { controller.error = nil } })) {
@@ -49,11 +51,15 @@ private final class LiveTimerActivityController {
     private var worker: Task<Void, Never>?
     private var pendingUpdate = false
     private var canStart = false
+    private var systemUsesDarkAppearance = false
     private var reportedUnavailableTaskID: UUID?
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
-    func apply(_ snapshot: TaskTimerSnapshot?, isForeground: Bool) {
+    func apply(_ snapshot: TaskTimerSnapshot?, isForeground: Bool, usesDarkAppearance: Bool) {
         guard #available(iOS 18.0, *) else { return }
+        if isForeground {
+            systemUsesDarkAppearance = usesDarkAppearance
+        }
         let enabled = ActivityAuthorizationInfo().areActivitiesEnabled
         timer = enabled ? snapshot : nil
         canStart = isForeground
@@ -102,7 +108,8 @@ private final class LiveTimerActivityController {
             isRunning: desired.isRunning,
             countingFrom: desired.countingFrom,
             taskTitle: TaskTimerActivityAttributes.ContentState.titleForActivity(desired.title),
-            estimatedMinutes: desired.estimatedMinutes
+            estimatedMinutes: desired.estimatedMinutes,
+            systemUsesDarkAppearance: systemUsesDarkAppearance
         )
         let content = ActivityContent(state: state, staleDate: nil)
         if let matching {

@@ -9,8 +9,6 @@ struct TaskTimerWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TaskTimerActivityAttributes.self) { context in
             TaskTimerLockScreenView(state: context.state)
-                .activityBackgroundTint(TaskTimerLockScreenView.background)
-                .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {

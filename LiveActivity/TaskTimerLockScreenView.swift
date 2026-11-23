@@ -4,16 +4,17 @@ import SwiftUI
 struct TaskTimerLockScreenView: View {
     let state: TaskTimerActivityAttributes.ContentState
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .subheadline) private var titleSize = 16.0
     @ScaledMetric(relativeTo: .caption) private var labelSize = 12.0
     @ScaledMetric(relativeTo: .caption2) private var stateSize = 11.0
     @ScaledMetric(relativeTo: .largeTitle) private var elapsedSize = 44.0
     @ScaledMetric(relativeTo: .title3) private var estimateSize = 23.0
 
-    static let background = Color(.sRGB, red: 35 / 255, green: 28 / 255, blue: 53 / 255)
-    private let primary = Color(.sRGB, red: 250 / 255, green: 248 / 255, blue: 1)
-    private let secondary = Color(.sRGB, red: 193 / 255, green: 184 / 255, blue: 210 / 255)
-    private let timer = Color(.sRGB, red: 210 / 255, green: 189 / 255, blue: 1)
+    private var isDark: Bool { state.systemUsesDarkAppearance ?? (colorScheme == .dark) }
+    private var background: Color { isDark ? .black : .white }
+    private var primary: Color { isDark ? .white : .black }
+    private let timer = Color(.sRGB, red: 124 / 255, green: 92 / 255, blue: 1)
     private var usesCompactSpacing: Bool { dynamicTypeSize >= .xxLarge }
 
     var body: some View {
@@ -30,7 +31,7 @@ struct TaskTimerLockScreenView: View {
             }
             HStack(alignment: .bottom, spacing: 16) {
                 VStack(alignment: .leading, spacing: 1) {
-                    metricLabel("实际用时")
+                    metricLabel("实际用时", color: timer)
                     TaskTimerElapsedText(state: state)
                         .font(.system(size: min(elapsedSize, 50), weight: .semibold))
                         .foregroundStyle(timer)
@@ -56,6 +57,9 @@ struct TaskTimerLockScreenView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, usesCompactSpacing ? 10 : 14)
+        .background(background)
+        .activityBackgroundTint(background)
+        .activitySystemActionForegroundColor(primary)
         .accessibilityElement(children: .contain)
     }
 
@@ -66,19 +70,19 @@ struct TaskTimerLockScreenView: View {
             Text(state.isRunning ? "计时中" : "已暂停")
         }
         .font(.system(size: min(stateSize, 14), weight: .semibold))
-        .foregroundStyle(state.isRunning ? timer : secondary)
+        .foregroundStyle(primary)
         .padding(.horizontal, 7)
         .padding(.vertical, 4)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 7))
+        .background(primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 7))
         .fixedSize()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("lock-state")
     }
 
-    private func metricLabel(_ label: String) -> some View {
+    private func metricLabel(_ label: String, color: Color? = nil) -> some View {
         Text(label)
             .font(.system(size: min(labelSize, 16), weight: .medium))
-            .foregroundStyle(secondary)
+            .foregroundStyle(color ?? primary)
             .lineLimit(1)
     }
 }

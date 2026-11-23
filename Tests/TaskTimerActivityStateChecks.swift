@@ -8,10 +8,11 @@ struct TaskTimerActivityStateChecks {
         let decoded = try JSONDecoder().decode(State.self, from: legacy)
         precondition(decoded.taskTitle == nil && decoded.estimatedMinutes == nil)
         precondition(decoded.countingFrom == nil && decoded.displayTime == "01:01")
+        precondition(decoded.systemUsesDarkAppearance == nil)
         precondition(decoded.estimatedDisplayTime == "未设置")
 
         let current = State(elapsedMinutes: 0, isRunning: true, countingFrom: .now,
-                            taskTitle: "整理需求与验收标准", estimatedMinutes: 90)
+                            taskTitle: "整理需求与验收标准", estimatedMinutes: 90, systemUsesDarkAppearance: true)
         let roundTrip = try JSONDecoder().decode(State.self, from: JSONEncoder().encode(current))
         precondition(roundTrip == current)
         precondition(roundTrip.estimatedDisplayTime == "01:30")

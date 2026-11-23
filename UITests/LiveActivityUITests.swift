@@ -243,6 +243,31 @@ final class LiveActivityUITests: XCTestCase {
         capture("card-b-abandoned")
     }
 
+    @MainActor func testLockScreenCardFollowsSystemAppearance() throws {
+        let original = XCUIDevice.shared.appearance
+        defer { XCUIDevice.shared.appearance = original }
+        XCUIDevice.shared.appearance = .light
+        try launch()
+        create("锁屏配色验证", estimatedMinutes: "45")
+        app.buttons["开始"].tap()
+        XCTAssertTrue(app.buttons["暂停"].waitForExistence(timeout: 5))
+        showNotificationCenter()
+        expectLockCard(title: "锁屏配色验证", state: "计时中", time: "00:00", estimate: "00:45")
+        capture("card-colors-light")
+
+        XCUIDevice.shared.appearance = .dark
+        activate()
+        showNotificationCenter()
+        expectLockCard(title: "锁屏配色验证", state: "计时中", time: "00:00", estimate: "00:45")
+        capture("card-colors-dark")
+        activate()
+        app.buttons["暂停"].tap()
+        XCTAssertTrue(app.buttons["继续"].waitForExistence(timeout: 5))
+        showNotificationCenter()
+        expectLockCard(title: "锁屏配色验证", state: "已暂停", time: "00:00", estimate: "00:45")
+        capture("card-colors-dark-paused")
+    }
+
     // Run with the simulator's largest content size for the accessibility layout check.
     // Leave this isolated test activity available for the subsequent hardware-lock inspection.
     @MainActor func testLockScreenCardBLayoutWithLongTitle() throws {

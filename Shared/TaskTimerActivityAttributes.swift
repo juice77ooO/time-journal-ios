@@ -11,6 +11,7 @@ struct TaskTimerActivityAttributes: ActivityAttributes {
         // Optional fields also decode activities created before the lock screen card update.
         var taskTitle: String? = nil
         var estimatedMinutes: Int? = nil
+        var systemUsesDarkAppearance: Bool? = nil
 
         var displayTime: String {
             String(format: "%02d:%02d", elapsedMinutes / 60, elapsedMinutes % 60)

@@ -34,9 +34,9 @@ struct TimeJournalApp: App {
         WindowGroup {
             if let container {
                 MainTabs()
+                    .environment(\.colorScheme, .light)
                     .modifier(TaskTimerLiveActivity())
                     .modelContainer(container)
-                    .preferredColorScheme(.light)
             } else {
                 StorageFailureView(message: storageError ?? "无法打开本地数据库。")
             }
